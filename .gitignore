@@ -1,0 +1,8 @@
+node_modules
+.DS_Store
+out
+.svelte-kit
+build
+# Copied from alphaTab by its Vite plugin
+static/font
+static/soundfont

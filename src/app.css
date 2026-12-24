@@ -1,0 +1,45 @@
+:root {
+  --night: #1b1826;
+  --panel: #242033;
+  --raised: #2f2a42;
+  --line: #433c5a;
+  --text: #f3eef7;
+  --soft: #b7aec9;
+  --tint: #f4a3b4;
+  --on-tint: #1b1826;
+  --radius: 10px;
+  --page: 82rem;
+  --gutter: clamp(1rem, 3vw, 2rem);
+  color-scheme: dark;
+  font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--night); scroll-padding-bottom: 7rem; }
+body { margin: 0; background: var(--night); color: var(--text); }
+h1, h2, p, fieldset, legend { margin: 0; padding: 0; border: 0; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+::selection { background: var(--tint); color: var(--on-tint); }
+button:disabled { cursor: not-allowed; opacity: 0.45; }
+:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  min-height: 2.75rem; padding: 0 0.9rem; white-space: nowrap;
+  background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.button:hover:not(:disabled) { border-color: var(--soft); }
+
+/* alphaTab draws these itself, so they can't be scoped to a component. */
+.at-cursor-bar { background: color-mix(in srgb, var(--tint) 9%, transparent); }
+.at-cursor-beat { background: var(--tint); width: 2px; }
+.at-selection div { background: color-mix(in srgb, var(--tint) 20%, transparent); }
+.at-highlight * { fill: var(--tint); stroke: var(--tint); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

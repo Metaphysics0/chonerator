@@ -1,0 +1,13 @@
+diff --git a/dist/alphaTab.core.mjs b/dist/alphaTab.core.mjs
+index 4b08efcd2596fcbbf051e2a14813a07918448f14..d1ef9dca1a2e9b1f2ae1cbc76b2791c86462cd2f 100644
+--- a/dist/alphaTab.core.mjs
++++ b/dist/alphaTab.core.mjs
+@@ -60888,7 +60888,7 @@ class EffectBandSlot {
+             return true;
+         }
+         // beat is already added and this is an "extended" band connecting to the previous bar
+-        if (this.shared.lastBeat === band.firstBeat) {
++        if (this.shared.lastBeat === band.firstBeat && this.bands[this.bands.length - 1].info.effectId === band.info.effectId) {
+             return true;
+         }
+         // newly added band is after current beat

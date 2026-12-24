@@ -1,0 +1,36 @@
+{
+  "27": {
+    "path": "Stringed/Electric Guitars/Clean Guitar",
+    "patch": "Strat-Guitar",
+    "pickup": 1,
+    "effects": [
+      {
+        "id": "A01_ComboTop30",
+        "params": "0.61 0.59 0.38 0.511667 0.21 0.29 0 0"
+      },
+      {
+        "id": "E30_EqGEq",
+        "params": "0.494949 0.232323 0.373737 0.494949 0.373737 0.494949 0.494949 0.777778"
+      }
+    ]
+  },
+  "29": {
+    "path": "Stringed/Electric Guitars/Overdrive Guitar",
+    "patch": "Strat-Guitar",
+    "pickup": 4,
+    "effects": [
+      {
+        "id": "E03_OverdriveScreamer",
+        "params": "0.84 0.5 0.84"
+      },
+      {
+        "id": "A05_StackBritishVintage",
+        "params": "0.85 0.67 0.36 0.66 0.52"
+      },
+      {
+        "id": "E30_EqGEq",
+        "params": "0.494949 0.373737 0.494949 0.40404 0.484848 0.484848 0.484848 0.363636"
+      }
+    ]
+  }
+}
