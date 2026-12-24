@@ -6,3 +6,5 @@ build
 # Copied from alphaTab by its Vite plugin
 static/font
 static/soundfont
+.vercel
+.env*
