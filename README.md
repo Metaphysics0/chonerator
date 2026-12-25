@@ -3,6 +3,10 @@
 A tribute to CHON. Pick a song, set how hard it should be, and it writes a new two-guitar riff with that song's feel,
 plays it and gives you the tab.
 
+**[Try it at ryanroberts.dev/chonerator](https://www.ryanroberts.dev/chonerator)**
+
+[![Chonerator on a yellow page: a list of songs, a difficulty slider drawn as a wave, and the tab of a two-guitar riff in the style of Story by CHON](docs/screenshot.png)](https://www.ryanroberts.dev/chonerator)
+
 It copies how a song is played (hand shapes, picking, how the chords move, what the second guitar does), never its notes.
 Most songs are by CHON; there are also nods to Polyphia, Covet, American Football, Animals as Leaders and
 Dance Gavin Dance. Made by a fan, not affiliated with any of them.
