@@ -2,13 +2,13 @@ import { critique } from './critic';
 import { type ChordSpan, MOODS, type Mood, progression } from './harmony';
 import { harmonize, writeLead } from './lead';
 import { type Halves, PADS, layoutSection, split } from './patterns';
-import { type HalfPlan, mendLinks, realize } from './realize';
+import { type HalfPlan, type Touch, mendLinks, realize } from './realize';
 import { Rng } from './rng';
 import { type Chord, type Key, makeChord, parseKey } from './theory';
 import { TUNINGS, type Tuning, type TuningName } from './tunings';
 import { type Bar, type ChordSlot, type GuitarPart, HALF, type Reroll, type Riff, type RiffParams, type Second, type SectionPlan } from './types';
 import { type Part, VIBE_IDS, type VibeId, vibeOf } from './vibes';
-import { type Voicing, voiceLead } from './voicings';
+import { type Shape, type Voicing, voiceLead } from './voicings';
 
 export * from './types';
 export { MOODS, type Mood, TUNINGS, VIBE_IDS, type VibeId, vibeOf };
@@ -98,7 +98,7 @@ function compose(setting: Setting, rng: Rng) {
     endingBar = guitars[0].bars.length;
     chords.push({ bar: endingBar, half: 0, halves: 2, chord: home });
     const last = (voicing: Voicing, pattern: string) =>
-      realize([{ pattern, chord: home, voicing, fresh: true }, { pattern: '. . . . . . . .', chord: home, voicing, fresh: false }], key, tuning, false, rng);
+      realize([{ pattern, chord: home, voicing, fresh: true }, { pattern: '. . . . . . . .', chord: home, voicing, fresh: false }], key, tuning, {}, rng);
     guitars[0].bars.push(...last(v1, 'B 1 2 3 . . . .'));
     guitars[1].bars.push(...last(v2, 'r . S . . . . .'));
     guitars[0].voicings.push(v1);
@@ -118,9 +118,11 @@ function writeSection(setting: Setting, id: 'a' | 'b', bar: number, bars: number
   const layout = layoutSection(part.play, bars, params.complexity, rng);
   const second = rng.weighted(part.second);
   const plan: SectionPlan = { bar, bars, name: id.toUpperCase(), part: id, second, layout, under: underneath(part, second, rng), spans, voicings: [v1, v2] };
-  const first = realize(halfPlans(plan, layout, 0, part.free), key, tuning, !!part.shape.open, rng);
+  const first = realize(halfPlans(plan, layout, 0, part.free), key, tuning, touchOf(part, part.shape), rng);
   return { plan, first, second: writeSecond(setting, plan, first, rng) };
 }
+
+const touchOf = (part: Part, { open }: Shape): Touch => ({ open, line: part.line });
 
 const underneath = (part: Part, second: Second, rng: Rng): Halves => split(rng.pick(second === 'comp' && part.comp ? part.comp : PADS));
 
@@ -138,7 +140,7 @@ function writeSecond({ params, key, tuning }: Setting, plan: SectionPlan, first:
   const part: Part = vibeOf(params.vibe)[plan.part];
   const owner = owners(plan);
   const chordAt = (bar: number, tick: number): Chord => plan.spans[owner[bar * 2 + (tick >= HALF ? 1 : 0)].i].chord;
-  const play = (layout: Halves[]) => realize(halfPlans(plan, layout, 1), key, tuning, !!part.shape2.open, rng);
+  const play = (layout: Halves[]) => realize(halfPlans(plan, layout, 1), key, tuning, touchOf(part, part.shape2), rng);
   const under = () => play(plan.layout.map(() => plan.under));
   return {
     mirror: () => play(plan.layout.map(([a, b]) => [mirror(a), mirror(b)])),
@@ -174,7 +176,7 @@ export function rerollBars(riff: Riff, reroll: Reroll): Riff {
       if (reroll.guitars === 'both') {
         const fresh = layoutSection(part.play, plan.bars, riff.params.complexity, take);
         plan.layout = old.layout.map((pair, b) => (local.includes(b) ? fresh[b] : pair));
-        splice(0, realize(halfPlans(plan, plan.layout, 0, part.free), riff.key, setting.tuning, !!part.shape.open, take));
+        splice(0, realize(halfPlans(plan, plan.layout, 0, part.free), riff.key, setting.tuning, touchOf(part, part.shape), take));
       } else {
         plan.second = take.weighted(part.second);
       }

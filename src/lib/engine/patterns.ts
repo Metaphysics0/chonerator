@@ -14,7 +14,12 @@ import { type Rng } from './rng';
  *   i  inner voice between bass and melody; i+ and i- walk it
  *   t  tap high on the string just played; a following v pulls back to the fretted note
  *   o  ringing open string   O  the next open string over   H  natural harmonic
- *   s  a voice that keeps to the third string; s+ and s- walk it up and down the neck
+ *   s  a voice that keeps to one string; s+ and s- walk it up and down the neck, s0 starts it low again
+ *   p  pull off to that string's open note        ,  strike the last note again
+ *   n+ n-  run through the scale across every string     n> n<  skip to the next string down or up
+ *   j  jump up to a high chord tone               T  tap the bass string an octave up
+ *   a0-a6  a swept triad, low to high (sweep.ts)  P  power chord from the same shape
+ *   Q  a wide pair with the string between them muted
  *   L  low shell, bass plus one    X  full-string chop    x  muted strum
  *   .  let it ring           r  rest
  *
@@ -83,7 +88,7 @@ const LEVEL_WEIGHTS: Record<number, [number, number, number]> = {
 /** The same idea at half the pace: only what falls on an eighth note survives. */
 function thin(bar: string): string {
   return split(bar.replace(/\[(\S+) \S+ \S+ (\S+) \S+ \S+\]/g, '$1 . $2 .'))
-    .map((half) => half.split(' ').map((t, i) => (i % 2 ? '.' : t === 't' ? '+' : t)).join(' ')).join(' | ');
+    .map((half) => half.split(' ').map((t, i) => (i % 2 || t === 'T' ? '.' : t === 't' ? '+' : t)).join(' ')).join(' | ');
 }
 
 /** Swaps the second half for one from another pattern of the same kind. */
@@ -101,13 +106,15 @@ function choose(all: Entry[], complexity: number, rng: Rng, not?: string): strin
   return rng.pick(others.length ? others : entries)[1];
 }
 
+const FLIP: Record<string, string> = { '+': '-', '-': '+', '^': 'v', v: '^', 's+': 's-', 's-': 's+' };
+
 /** Turns one melody step around, so a returning idea is not always note for note the same. */
 function vary(bar: string, rng: Rng): string {
   const tokens = bar.split(' ');
-  const spots = tokens.flatMap((t, i) => (i > 0 && ['+', '-', '^', 'v'].includes(t) ? [i] : []));
+  const spots = tokens.flatMap((t, i) => (i > 0 && t in FLIP ? [i] : []));
   if (!spots.length) return bar;
   const i = rng.pick(spots);
-  tokens[i] = { '+': '-', '-': '+', '^': 'v', v: '^' }[tokens[i]]!;
+  tokens[i] = FLIP[tokens[i]];
   return tokens.join(' ');
 }
 

@@ -20,6 +20,8 @@ export interface Part {
   lead?: LeadStyle;
   /** The first guitar floats over the chords; the second one spells them out. */
   free?: boolean;
+  /** The string its single-string voice lives on; the third if left out. */
+  line?: number;
 }
 export interface Vibe {
   song: string;
@@ -41,7 +43,61 @@ const low4 = [6, 5, 4, 3];
 const mid4 = [5, 4, 3, 2];
 const top4 = [4, 3, 2, 1];
 
+/** In the order they are listed; the first is what a new visitor hears. */
 export const VIBES = {
+  // One guitar pushes chords ahead of the beat while the other leaps up and spills back down.
+  storey: {
+    song: 'Story', artist: 'CHON', tempo: [138, 156], program: 27, tuning: 'standard',
+    keys: ['E major', 'A major', 'B major', 'D major', 'C# minor', 'F# minor'],
+    loops: [
+      [[2, 'm7'], [4, 'm7'], [2, 'm7'], [9, 'm9']],
+      [[2, 'm9'], [4, 'm7'], [5, 'maj9'], [7, '69']],
+      [[5, 'maj9'], [4, 'm7'], [2, 'm9'], [9, 'm9']],
+      [[9, 'm9'], [5, 'maj9'], [2, 'm9'], [7, '9sus']],
+    ],
+    a: {
+      free: true,
+      play: {
+        call: [
+          [1, 'r . . . 0 . 1 . | 2 . . . 3 . . .'],
+          [2, 'r . . . . . 0 . | 1 ^ . 2 ^ 3 . .'], [2, 'r . . . 0 . 1 . | 2 . 3 . ^ . v .'],
+          [3, 'r . . . . . 0 1 | ^ 2 ^ 3 . t . v'], [3, 'r . . . 0 1 2 ^ | 3 . t v . t v .'],
+        ],
+        reply: [
+          [1, '3 . . . - . . . | - . . . . . . .'],
+          [2, '^ . v v - . v . | - . . . . . . .'], [2, '. . ^ v v v - v | v . - . . . . .'],
+          [3, '. . t v v v - ^ | t v v v - v - v'], [3, '^ v v v - v v v | - v v . t v . .'],
+        ],
+        end: [
+          [1, '3 . . . . . . . | - . . . . . . .'], [2, '^ v v - v v . - | . . = . . . . .'],
+          [3, '. . t v v v - v | [- v - v - v] = . . .'], [3, '^ v v v - ^ t v | v - v v = . . .'],
+        ],
+      },
+      shape: { strings: [top4], bass: 'any', center: [9, 11, 12] },
+      shape2: { strings: [[6, 4, 3, 2], mid4], bass: 'root', center: [3, 4, 5] },
+      second: [['comp', 1]],
+      comp: ['S . . S . . . . | . . . . . . U .', 'S . . S . . . . | . . . . . . . .', 'S . . . . . S . | . . . . . . U .'],
+    },
+    b: {
+      play: {
+        call: [
+          [1, 'B . . . im . . . | 3 . . . im . . .'],
+          [2, '3 . Bm . im . 3 . | 3 . Bm . i+ . Bm .'], [2, '3 . Bm . 1m . 2 . | 3 . Bm . im . 1m .'],
+          [3, '3 . Bm Bm im . 3 . | 3 . Bm . ^ v - v'], [3, '3 . Bm . im i+m 3 . | ^ v Bm . i+ . i- .'],
+        ],
+        reply: [
+          [1, 'B . . . im . . . | 3 . . . . . . .'],
+          [2, 'i . Bm . i- i+ i+ . | 3 . Bm . im . 3 .'], [3, 'i . Bm . i- i+ i+ 2 | 3 ^ v - v . Bm .'],
+        ],
+        end: [[1, 'S . . . . . . . | . . . . . . . .'], [2, 'r . S . . . S . | . . . . i- i+ i+ .'], [3, 'r . S . . . S . | ^ v - v i- i+ i+ .']],
+      },
+      shape: { strings: [low4], bass: 'fifth', center: [5, 6, 7] },
+      shape2: { strings: [mid4], bass: 'any', center: [9, 11] },
+      second: [['parallel', 2], ['harmony', 1], ['lead', 1]],
+      lead: 'run',
+    },
+  },
+
   // Four-note shapes raked from the top string down, both guitars together, then a ringing chord melody.
   broswood: {
     song: 'Rosewood', artist: 'CHON', tempo: [102, 114], program: 27, tuning: 'standard',
@@ -95,7 +151,8 @@ export const VIBES = {
     },
   },
 
-  // Bass and melody pinched together, single notes trickling through the gap between them.
+  // Hammer-ons climb the chord, then the picking hand taps the bass string an octave up between the hits.
+  // The second half is the song's intro: bass and melody pinched, single notes trickling through the gap.
   peas: {
     song: 'Peace', artist: 'CHON', tempo: [80, 92], program: 27, tuning: 'standard',
     passing: true,
@@ -107,6 +164,29 @@ export const VIBES = {
       [[5, 'maj7#11'], [4, 'm7'], [9, 'm9'], [7, '9sus']],
     ],
     a: {
+      play: {
+        call: [
+          [1, 'b1 . 2 . 3 . . . | 2 . B . 1 . . .'], [1, 'b1 ^ 2 . 3 . . . | 2 . 1 . 3 . . .'],
+          [2, 'b1 ^ 2 ^ 3 . + v | 2 B 1 3 2 B 1 .'], [2, 'b1 ^ 2 . 3 . t v | 2 B 1 3 2 B 1 .'], [2, 'b1 ^ 2 ^ 3 . - . | 2 1 B 3 2 . T .'],
+          [3, 'b1 ^ 2 ^ t v 3 / | 2 B 1 3 2 B 1 .'], [3, 'b1 ^ 2 ^ 3 ^ t v | 2 B 1 3 2 1 T B'],
+        ],
+        reply: [
+          [1, 'b3 . 1 . U . . . | . . . . 2 . . .'],
+          [2, 'b3 1 U T b1 . U . | T B 2 3 U . . .'], [2, 'b3 1 U T B . U . | b2 1 3 . . T B .'],
+          [3, 'b3 1 U T B 2 T B | 2 3 ^ v U . T B'], [3, 'b3 1 T B 2 3 T B | U . 3 ^ t v . T'],
+        ],
+        end: [
+          [1, 'b1 . 2 . 3 . . . | S . . . . . . .'],
+          [2, 'b1 ^ 2 ^ 3 . . . | S . . . . T B .'], [2, 'b3 1 U T b1 . . . | S . . . . . . .'],
+          [3, 'b1 ^ 2 ^ t v . . | 3 ^ t v 2 ^ t v'], [3, '3 ^ t v 2 ^ t v | 1 ^ t v b3 . T B'],
+        ],
+      },
+      shape: { strings: [[5, 3, 2, 1], [5, 4, 3, 2], [6, 4, 3, 2]], bass: 'root', center: [7, 8, 9] },
+      shape2: { strings: [[6, 4, 3, 2], [5, 4, 3, 2], [5, 3, 2, 1]], bass: 'root', center: [3, 4, 5] },
+      second: [['parallel', 3], ['pad', 1.5], ['lead', 1]],
+      lead: 'sing',
+    },
+    b: {
       play: {
         call: [
           [1, 'b3 . . . 2 . . . | 1 . . . 3 . . .'],
@@ -126,20 +206,6 @@ export const VIBES = {
       shape: { strings: [[5, 3, 2, 1], [6, 4, 3, 2], [5, 4, 3, 2]], bass: 'root', center: [7, 8, 9] },
       shape2: { strings: [[6, 4, 3, 2], [5, 4, 3, 2], [5, 3, 2, 1]], bass: 'any', center: [3, 4, 5] },
       second: [['parallel', 3], ['pad', 1], ['lead', 1]],
-      lead: 'sing',
-    },
-    b: {
-      play: {
-        call: [
-          [1, 'S . . . . . . . | . . . . . . . .'], [2, 'S . . . . . 2 3 | S . . . . . . .'],
-          [3, 'S . . 1 2 3 . . | S . . . + v - .'],
-        ],
-        reply: [[1, 'S . . . . . . . | U . . . . . . .'], [2, 'S . . . U . . . | . . 2 . 3 . . .'], [3, 'S . . 2 3 . - v | S . . . U . . .']],
-        end: [[1, 'S . . . . . . . | . . . . . . . .'], [2, 'S . . . . . S . | . . . . . . . .'], [3, 'S . . S . . S . | . . + v - v 2 .']],
-      },
-      shape: { strings: [mid4, low4], bass: 'fifth', center: [6, 7, 8] },
-      shape2: { strings: [top4], bass: 'any', center: [11, 12] },
-      second: [['lead', 1]],
       lead: 'sing',
     },
   },
@@ -245,62 +311,9 @@ export const VIBES = {
     },
   },
 
-  // One guitar pushes chords ahead of the beat while the other leaps up and spills back down.
-  storey: {
-    song: 'Story', artist: 'CHON', tempo: [138, 156], program: 27, tuning: 'standard',
-    keys: ['E major', 'A major', 'B major', 'D major', 'C# minor', 'F# minor'],
-    loops: [
-      [[2, 'm7'], [4, 'm7'], [2, 'm7'], [9, 'm9']],
-      [[2, 'm9'], [4, 'm7'], [5, 'maj9'], [7, '69']],
-      [[5, 'maj9'], [4, 'm7'], [2, 'm9'], [9, 'm9']],
-      [[9, 'm9'], [5, 'maj9'], [2, 'm9'], [7, '9sus']],
-    ],
-    a: {
-      free: true,
-      play: {
-        call: [
-          [1, 'r . . . 0 . 1 . | 2 . . . 3 . . .'],
-          [2, 'r . . . . . 0 . | 1 ^ . 2 ^ 3 . .'], [2, 'r . . . 0 . 1 . | 2 . 3 . ^ . v .'],
-          [3, 'r . . . . . 0 1 | ^ 2 ^ 3 . t . v'], [3, 'r . . . 0 1 2 ^ | 3 . t v . t v .'],
-        ],
-        reply: [
-          [1, '3 . . . - . . . | - . . . . . . .'],
-          [2, '^ . v v - . v . | - . . . . . . .'], [2, '. . ^ v v v - v | v . - . . . . .'],
-          [3, '. . t v v v - ^ | t v v v - v - v'], [3, '^ v v v - v v v | - v v . t v . .'],
-        ],
-        end: [
-          [1, '3 . . . . . . . | - . . . . . . .'], [2, '^ v v - v v . - | . . = . . . . .'],
-          [3, '. . t v v v - v | [- v - v - v] = . . .'], [3, '^ v v v - ^ t v | v - v v = . . .'],
-        ],
-      },
-      shape: { strings: [top4], bass: 'any', center: [9, 11, 12] },
-      shape2: { strings: [[6, 4, 3, 2], mid4], bass: 'root', center: [3, 4, 5] },
-      second: [['comp', 1]],
-      comp: ['S . . S . . . . | . . . . . . U .', 'S . . S . . . . | . . . . . . . .', 'S . . . . . S . | . . . . . . U .'],
-    },
-    b: {
-      play: {
-        call: [
-          [1, 'B . . . im . . . | 3 . . . im . . .'],
-          [2, '3 . Bm . im . 3 . | 3 . Bm . i+ . Bm .'], [2, '3 . Bm . 1m . 2 . | 3 . Bm . im . 1m .'],
-          [3, '3 . Bm Bm im . 3 . | 3 . Bm . ^ v - v'], [3, '3 . Bm . im i+m 3 . | ^ v Bm . i+ . i- .'],
-        ],
-        reply: [
-          [1, 'B . . . im . . . | 3 . . . . . . .'],
-          [2, 'i . Bm . i- i+ i+ . | 3 . Bm . im . 3 .'], [3, 'i . Bm . i- i+ i+ 2 | 3 ^ v - v . Bm .'],
-        ],
-        end: [[1, 'S . . . . . . . | . . . . . . . .'], [2, 'r . S . . . S . | . . . . i- i+ i+ .'], [3, 'r . S . . . S . | ^ v - v i- i+ i+ .']],
-      },
-      shape: { strings: [low4], bass: 'fifth', center: [5, 6, 7] },
-      shape2: { strings: [mid4], bass: 'any', center: [9, 11] },
-      second: [['parallel', 2], ['harmony', 1], ['lead', 1]],
-      lead: 'run',
-    },
-  },
-
-  // One long line that snakes up through the chord, curls at the top and winds back down.
+  // Muted notes climb out of the bass, the melody jumps an octave, then a run tumbles back across the whole neck.
   floofy: {
-    song: 'Fluffy', artist: 'CHON', tempo: [66, 76], program: 27, tuning: 'standard',
+    song: 'Fluffy', artist: 'CHON', tempo: [132, 144], program: 27, tuning: 'standard',
     passing: true,
     keys: ['F# major', 'B major', 'E major', 'Db major', 'Ab major', 'D# minor'],
     loops: [
@@ -312,36 +325,40 @@ export const VIBES = {
     a: {
       play: {
         call: [
-          [1, 'Bm . 1m . 2 . 3 . | . . - . . . 2 .'],
-          [2, 'Bm 1m 2 3 ^ v 2 . | 3 . v . 1 . B .'], [2, 'Bm 1m 2m 3 ^ v . - | . 2 1 . B . 1 2'],
-          [3, 'Bm 1m 2m 3 ^ v 2 ^ | v 1 B 1 2 3 ^ v'], [3, 'Bm 1m 2 ^ 3 ^ v - | v 2 1 B . 2 3 ^'],
+          [1, 'Bm . 1m . 2m . 3 . | . . - . . . 2 .'],
+          [2, 'Bm . 1m . 2m . 3 . | ^ . v n- n- n- n- .'], [2, 'Bm . 1m . 2m . 3 ^ | v . n- n- n- n- n> .'], [2, 'Bm . 1m . 2m . 3 . | ^ v . 2 . . j .'],
+          [3, 'Bm . 1m . 2m . 3 ^ | v n- n- n- n- n- n> .'], [3, 'Bm . 1m . 3 t v n- | n- n> n- n> n- n- n+ .'],
         ],
         reply: [
-          [1, '3 . 2 . 1 . . . | B . . . 2 . . .'],
-          [2, '3 . - . v 2 . 3 | b- . . . 2 . + .'], [2, 'U . 3 - . + . v | - . 2 1 . B . .'],
-          [3, '^ v - 2 1 B 1 2 | 3 ^ v - U . + v'], [3, 'U . + v - 2 1 2 | b3 . x . + v - v'],
+          [1, 'S . . . . . 2 . | 3 . . . . . . .'],
+          [2, 'S . . . 2 . j . | v . v . 2 . 1 .'], [2, 'Bm . 2 . 3 . j . | v n- n- n- n- . 2 .'], [2, 'S . . . . . j v | v n- n- n- n> . . .'],
+          [3, 'Bm . j v v n- n- n- | n- n- n> . S . . .'], [3, 'S . . . j t v v | n- n- n- n> n- n> n- n+'],
         ],
         end: [
-          [1, 'S . . . . . . . | . . . . . . . .'], [2, 'S . . . x . 2 . | 3 . - . S . . .'],
-          [3, 'S . x . 1 2 3 ^ | v - v 2 S . . .'], [3, 'Bm 1m 2 3 [^ v - v - v] | S . . . . . + v'],
+          [1, 'S . . . . . . . | . . . . 2 . . .'],
+          [2, 'S . . . . . . . | X . L . j . v .'], [2, 'Um . Um . Um . U . | S . . . j v v n-'],
+          [3, 'Um . Um . Um . U . | S . 3 t v n- n- n>'], [3, 'L . . . 3 t v n- | n- n> n> n- n+ n+ n+ .'],
         ],
       },
       shape: { strings: [low4], bass: 'fifth', center: [6, 7, 8] },
       shape2: { strings: [top4, mid4], bass: 'any', center: [9, 11] },
       second: [['harmony', 2], ['pad', 1.5], ['lead', 1]],
-      lead: 'sing',
+      lead: 'run',
     },
     b: {
       play: {
         call: [
-          [1, 'S . . . . . 3 . | - . . . . . . .'], [2, 'S . . x . + v . | U . . . 2 . 3 .'], [3, 'S . x U . + v - | b= . x U ^ v - v'],
+          [1, 'Bm . 2 . 3 . . . | j . . . v . . .'], [2, 'Bm . 2 ^ v . 3 . | j . v . n- . Bm .'], [2, 'Bm . j n- n- n- n> . | 2 . 3 . . . Bm .'],
+          [3, 'Bm . j n- n- n- n> n- | n+ n+ n+ . 2 . Bm .'], [3, 'Bm . j v v n- n- . | n+ n+ n- n- n- n- n> .'],
         ],
-        reply: [[1, 'S . . . . . . . | - . . . . . . .'], [2, 'S . . . + . v . | - . x . U . . .'], [3, 'S . 3 ^ v - v . | b= . x . D . + v']],
-        end: [[1, 'S . . . . . . . | . . . . . . . .'], [2, 'S . . . S . . . | . . . . + . v .'], [3, 'S . . + ^ v - v | S . . . . . . .']],
+        reply: [
+          [1, 'Bm . 2 . 3 . . . | . . - . . . . .'], [2, 'Bm . 3 n- n- n- n> . | j . . . v . 2 .'], [3, 'Bm . j v v n- n- n- | 3 n- n- n- n> n- n- .'],
+        ],
+        end: [[1, 'S . . . . . . . | . . . . . . . .'], [2, 'Bm . j . v . n- . | S . . . S . . .'], [3, 'Um . Um . Um . U . | j t v v n- n- n- n>']],
       },
-      shape: { strings: [low4, mid4], bass: 'fifth', center: [4, 5, 6] },
-      shape2: { strings: [top4], bass: 'any', center: [10, 12] },
-      second: [['lead', 2], ['harmony', 1]],
+      shape: { strings: [low4], bass: 'fifth', center: [6, 7] },
+      shape2: { strings: [mid4, top4], bass: 'any', center: [9, 11] },
+      second: [['parallel', 2], ['harmony', 1], ['lead', 1]],
       lead: 'run',
     },
   },
@@ -488,46 +505,45 @@ export const VIBES = {
     },
   },
 
-  // One voice slides along a single string while the open strings around it keep twinkling.
+  // One voice climbs a single string in even steps while the open strings above it keep ringing.
   nevermint: {
-    song: 'Never Meant', artist: 'American Football', tempo: [68, 78], program: 27, tuning: 'facgce',
+    song: 'Never Meant', artist: 'American Football', tempo: [132, 144], program: 27, tuning: 'facgce',
     keys: ['F major', 'C major', 'A minor', 'D minor'],
     loops: [
       [[0, 'maj9'], [0, 'maj9'], [9, 'm7'], [5, 'maj9']],
-      [[5, 'maj9'], [0, 'maj9'], [9, 'm7'], [7, '69']],
+      [[5, 'maj9'], [5, 'maj9'], [0, 'maj9'], [0, 'maj9']],
       [[0, 'maj9'], [4, 'm7'], [5, 'maj9'], [5, 'maj9']],
       [[5, 'maj9'], [9, 'm7'], [0, 'maj9'], [7, '9sus']],
     ],
     a: {
       play: {
         call: [
-          [1, 's . o . O . . . | s+ . o . O . . .'], [1, 's . . o . . O . | s+ . . o . . . .'],
-          [2, '3 v o s . o . O | s+ . o . O . o .'], [2, 's . o O s+ . o O | . o s+ . o O . .'], [2, 's . o s+ . o . O | o . s- . o . O .'],
-          [3, '3 v o s o O s+ o | O s+ o O s+ s+ . o'], [3, 's o O s+ o O s+ o | O o s- o O s+ s- o'],
+          [1, 's0 . . . o . . . | O . . . o . . .'], [1, 's0 . . . o . . . | s+ . . . O . . .'],
+          [2, 'r . 3 v o . s0 . | O . o . s+ . o .'], [2, 's0 . o . O . s+ . | O . o . s+ . O .'], [2, 'r . 3 v o . s0 . | s+ . o . O . s+ .'],
+          [3, 'r . 3 v o . s0 . | O o . s+ . O s+ .'], [3, 's0 . o O s+ . O o | s+ . o O . s+ . o'],
         ],
         reply: [
-          [1, 's . o . O . . . | s- . o . . . . .'],
-          [2, 's . o . s- . o O | . o s- . o . . .'], [2, '. o s+ . o O s+ . | o O . o s- . o .'],
-          [3, 's o O s- o s- o O | s+ s+ o O o s- . o'], [3, '3 v o s- o O s- o | . O s+ o O . s- o'],
+          [1, 's+ . . . o . . . | O . . . . . . .'],
+          [2, 'O . o . s+ . o . | O . o . s+ . . .'], [2, 's+ . o . O . s+ . | s+ . O . o . s+ .'],
+          [3, 'O . o . s+ . s+ . | o O o . s- . o .'], [3, 's+ . o O s+ . o O | s- . o . 3 v o .'],
         ],
         end: [
-          [1, 's . . . o . O . | S . . . . . . .'], [2, 's . o O s- . o . | S . . . . . . .'], [2, 's+ . o O . . H . | . . H . . . . .'],
-          [3, 's o O s+ s+ . o O | H . o H . O . .'], [3, '3 v o s o O s- o | S . . . . 3 v o'],
+          [1, 's- . . . o . . . | S . . . . . . .'], [2, 's- . o . O . o . | S . . . . . . .'], [2, 's+ . o . O . . . | H . . . H . . .'],
+          [3, 's+ . s+ . o O o . | H . H . . . o .'], [3, 's- . o . s- . o . | S . . . 3 v o .'],
         ],
       },
       shape: { strings: [[6, 3, 2, 1], [5, 3, 2, 1], [6, 4, 3, 2], [5, 4, 3, 2]], bass: 'root', center: [3, 4, 5], open: true },
       shape2: { strings: [[6, 4, 2, 1], [6, 3, 2, 1], [5, 3, 2, 1], [6, 4, 3, 2]], bass: 'root', center: [3, 5], open: true },
-      second: [['comp', 3], ['pad', 0.6], ['lead', 0.6]],
-      comp: ['B . 1 . 2 . 3 . | . . 2 . . . . .', 'B 1 2 3 . . 2 . | F . . 3 . 2 . .', 'B . . 3 . 2 . 1 | . . 3 . . . . .'],
-      lead: 'sing',
+      second: [['comp', 3], ['pad', 1]],
+      comp: ['B . . . 1 . . . | 2 . . . 3 . . .', 'B . . . 2 . . . | 1 . . . . . . .', 'B . . . . . 2 . | . . 3 . . . 1 .'],
     },
     b: {
       play: {
         call: [
-          [1, 'S . . . . . 3 . | . . 2 . . . . .'], [2, 'S . . U . . 3 . | v . o . U . . .'], [3, 'S . . U . 3 v o | U . 3 v o . 2 o'],
+          [1, 'S . . . . . . . | 3 . . . 2 . . .'], [2, 'S . . . U . . . | . . 3 . v . o .'], [3, 'S . . . U . . 3 | v . o . U . 3 v'],
         ],
-        reply: [[1, 'S . . . . . . . | U . . . . . . .'], [2, 'S . . U . . U . | . . 3 . v . o .'], [3, 'S . . U . ^ v o | U . s . s+ o O .']],
-        end: [[1, 'S . . . . . . . | . . . . . . . .'], [2, 'S . . S . . . . | . . . . o . . .'], [3, 'S . . S . . 3 v | o 2 H . H . . .']],
+        reply: [[1, 'S . . . . . . . | U . . . . . . .'], [2, 'S . . . U . . . | 3 . v . o . . .'], [3, 'S . . . U . ^ v | o . s . s+ . o O']],
+        end: [[1, 'S . . . . . . . | . . . . . . . .'], [2, 'S . . . . . S . | . . . . o . . .'], [3, 'S . . . . . S . | . . H . H . . .']],
       },
       shape: { strings: [[6, 4, 3, 2], [5, 4, 3, 2], [6, 3, 2, 1]], bass: 'root', center: [3, 5], open: true },
       shape2: { strings: [top4], bass: 'any', center: [9, 11], open: true },
@@ -536,193 +552,115 @@ export const VIBES = {
     },
   },
 
-  // Wide arpeggios swept up and down without a pause, turning over a different beat each time.
+  // Wide triads swept across a 7-string, six notes to the beat, over low muted stabs.
+  // The second half drops to a palm-muted pedal note with the melody poking out on top.
   decafo: {
-    song: 'CAFO', artist: 'Animals as Leaders', tempo: [118, 136], program: 27, tuning: 'standard',
-    keys: ['B minor', 'F# minor', 'E minor', 'C# minor', 'A minor'],
+    song: 'CAFO', artist: 'Animals as Leaders', tempo: [124, 138], program: 29, tuning: 'seven',
+    keys: ['F# minor', 'E minor', 'G minor', 'B minor', 'C# minor'],
+    // Long stretches on one chord, so the sweep turns hypnotic before it moves.
     loops: [
+      [[9, 'm9'], [9, 'm9'], [5, 'maj9'], [5, 'maj9']],
+      [[9, 'm9'], [9, 'm9'], [5, 'maj9'], [4, 'm7']],
+      [[9, 'm9'], [9, 'm9'], [0, 'maj9'], [7, '69']],
       [[9, 'm9'], [5, 'maj9'], [2, 'm9'], [4, 'm7']],
-      [[5, 'maj9'], [9, 'm9'], [7, '69'], [2, 'm9']],
-      [[9, 'm9'], [5, 'maj7#11'], [0, 'maj9'], [4, '7b9']],
-      [[2, 'm9'], [9, 'm9'], [5, 'maj9'], [4, 'm7']],
     ],
     a: {
       play: {
         call: [
-          [1, 'B . 1 . 2 . 3 . | 2 . 1 . B . . .'],
-          [2, 'B 1 2 3 2 1 B 1 | 2 3 2 1 B 1 2 .'], [2, 'B 1 2 3 / . 2 1 | B . 1 2 3 2 1 .'],
-          [3, 'B 1 2 3 / \\ 2 1 | B 2 1 B 3 2 1 B'], [3, 'B 1 2 3 + v 2 1 | B 1 2 3 / \\ 2 B'],
+          [1, 'a0 . a2 . a3 . a4 . | a5 . a4 . a3 . a2 .'], [1, 'a0 . a2 . a3 . a4 . | a5 . . . a4 . . .'],
+          [2, '[a0 a1 a2 a3 a4 a5] a6 a5 a4 a3 | a2 a3 a4 a3 a2 a3 a4 a5'], [2, '[a0 a1 a2 a3 a4 a5] [a6 a5 a4 a3 a2 a3] | a4 . a2 a3 a4 a5 a4 a3'],
+          [2, 'a0 a1 a2 a3 a4 a5 a6 a5 | [a4 a3 a2 a3 a4 a5] a4 a3 a2 a0'],
+          [3, '[a0 a1 a2 a3 a4 a5] [a6 a5 a4 a3 a2 a0] | [a2 a3 a4 a2 a3 a4] [a5 a4 a3 a2 a3 a4]'],
+          [3, '[a0 a1 a2 a3 a4 a5] [a6 a5 a4 a3 a2 a3] | [a4 a5 a4 a3 a2 a0] [a1 a2 a3 a4 a5 a6]'],
+          [3, '[a0 a1 a2 a3 a4 a5] [a4 a3 a2 a3 a4 a5] | [a6 a5 a4 a3 a4 a3] [a2 a3 a2 a0 a1 a2]'],
         ],
         reply: [
-          [1, 'B . 1 . 2 . 3 . | . . 2 . 1 . . .'],
-          [2, 'B 1 2 3 2 1 B 1 | 2 3 - 2 1 B . .'], [3, '2 1 B 3 2 1 B 3 | 2 1 B 1 2 3 ^ v'], [3, 'B 1 2 3 ^ v 2 1 | B 1 2 3 - v 2 1'],
+          [1, 'a0 . a2 . a3 . a4 . | a5 . . . . . . .'],
+          [2, '[a0 a1 a2 a3 a4 a5] a6 a5 a4 a3 | a2 a3 a4 . a5 . a4 .'], [2, '[a0 a1 a2 a3 a4 a5] [a6 a5 a4 a3 a2 a0] | a2 a3 a4 a5 a6 a5 a4 .'],
+          [3, '[a0 a1 a2 a3 a4 a5] [a6 a5 a4 a3 a2 a3] | [a4 a2 a3 a4 a3 a2] [a0 a1 a2 a3 a4 a5]'],
+          [3, '[a0 a1 a2 a3 a4 a5] [a6 a5 a6 a5 a4 a3] | [a2 a0 a1 a2 a3 a4] [a5 a4 a3 a4 a3 a2]'],
         ],
         end: [
-          [1, 'B . 1 . 2 . 3 . | S . . . . . . .'], [2, 'B 1 2 3 2 1 B . | S . . . . . . .'],
-          [3, 'B 1 2 3 / \\ 2 1 | [B 1 2 3 2 1] S . . .'], [3, '[B 1 2 3 + v] [- v 2 1 B 1] | S . . . . . . .'],
+          [1, 'a0 . a2 . a3 . a4 . | P . . . . . . .'],
+          [2, '[a0 a1 a2 a3 a4 a5] a6 . a5 . | P . . . . . . .'], [2, 'a0 a1 a2 a3 a4 a5 a6 a5 | Pm Pm . Pm Pm . P .'],
+          [3, '[a0 a1 a2 a3 a4 a5] [a6 a5 a4 a3 a2 a0] | Pm Pm . Pm Pm . P .'], [3, '[a0 a1 a2 a3 a4 a5] [a6 a5 a4 a3 a2 a3] | [a4 a5 a6 a5 a4 a3] P . . .'],
         ],
       },
-      shape: { strings: [low4, mid4], bass: 'any', center: [7, 9, 11] },
-      shape2: { strings: [mid4, top4], bass: 'any', center: [5, 12] },
-      second: [['comp', 2], ['harmony', 1], ['mirror', 1], ['lead', 1]],
-      comp: ['S . . . . . . . | . . . . . . . .', 'S . . S . . S . | . . . . . . . .', 'S . . . . . U . | . . . . . . . .'],
+      shape: { strings: [[6, 5, 4, 3]], bass: 'root', center: [7, 9, 12] },
+      shape2: { strings: [[6, 5, 4, 3]], bass: 'root', center: [3, 5] },
+      second: [['comp', 3], ['lead', 1]],
+      comp: ['Pm . . . . . Pm . | . . . . . . . .', 'Pm Pm . Pm Pm . . . | . . . . . . Pm .', 'Pm . . . . . . . | . . Pm . . Pm . .'],
       lead: 'sing',
     },
     b: {
       play: {
         call: [
-          [1, 'S . . . . . 3 . | - . . . . . . .'], [2, 'S . . 2 3 . t v | . . 2 . 3 . - .'], [3, 'S . 2 3 t v t v | - v 2 1 B 1 2 3'],
+          [1, 'a0m . a0m . a3 . . . | a0m . a4 . a3 . . .'],
+          [2, 'a0m . a0m a0m a4 . a0m a0m | a0m . a5 . a3 . . .'], [2, 'a0m a0m . a5 . a0m a0m . | a4 . a0m . a3 . a4 .'],
+          [3, 'a0m . a0m a0m a4 . a0m a0m | a5 . a0m a0m [a0 a1 a2 a3 a4 a5]'], [3, 'a0m a0m a4 a0m a0m a5 a0m a0m | a4 t v . a5 t v .'],
         ],
-        reply: [[1, 'S . . . . . . . | - . . . . . . .'], [2, 'S . . 2 3 . + v | - . . . . . . .'], [3, 'S . 2 3 ^ t v v | - t v v 2 1 B .']],
-        end: [[1, 'S . . . . . . . | . . . . . . . .'], [2, 'S . . S . . S . | . . . . . . . .'], [3, 'S . t v v t v v | [- v - v - v] S . . .']],
+        reply: [
+          [1, 'a0m . a0m . a4 . . . | a3 . . . . . . .'], [2, 'a0m . a0m a0m a3 . a0m a0m | a4 . a5 . a4 . . .'], [3, 'a0m a0m a5 a0m a0m a4 a0m a0m | [a6 a5 a4 a3 a2 a0] a0m a0m a0m .'],
+        ],
+        end: [[1, 'P . . . . . . . | . . . . . . . .'], [2, 'Pm Pm . Pm Pm . P . | . . . . Pm Pm . .'], [3, 'Pm Pm . Pm Pm . P . | [a0 a1 a2 a3 a4 a5] P . . .']],
       },
-      shape: { strings: [mid4], bass: 'fifth', center: [7, 9] },
-      shape2: { strings: [top4], bass: 'any', center: [12] },
-      second: [['lead', 1]],
+      shape: { strings: [[6, 5, 4, 3]], bass: 'root', center: [3, 5] },
+      shape2: { strings: [top4], bass: 'any', center: [10, 12] },
+      second: [['lead', 2], ['pad', 1]],
       lead: 'run',
     },
   },
 
-  // Bright, nervous clean guitar: chopped chords, quick pull-offs, two parts darting around each other.
+  // One guitar snaps off open strings while the other chops funk chords; then a tremolo melody over driving chords.
   lemonpie: {
-    song: 'Lemon Meringue Tie', artist: 'Dance Gavin Dance', tempo: [112, 130], program: 29, tuning: 'standard',
+    song: 'Lemon Meringue Tie', artist: 'Dance Gavin Dance', tempo: [146, 158], program: 29, tuning: 'dropd',
+    // Keys that hold the open E and B strings the licks pull off to.
     keys: ['D major', 'G major', 'A major', 'E minor', 'B minor', 'F# minor'],
     loops: [
-      [[9, 'm9'], [5, 'maj9'], [0, 'maj9'], [7, '69']],
+      [[9, 'm9'], [9, 'm9'], [5, 'maj9'], [7, '69']],
       [[5, 'maj9'], [7, '69'], [9, 'm9'], [0, 'maj9']],
-      [[2, 'm9'], [5, 'maj9'], [9, 'm9'], [4, 'm7']],
+      [[2, 'm9'], [2, 'm9'], [5, 'maj9'], [4, 'm7']],
       [[5, 'maj9'], [9, 'm9'], [4, 'm7'], [7, '9sus']],
     ],
     a: {
+      line: 1,
       play: {
         call: [
-          [1, '3 . 2 . 1 . B . | 3 . . . - . . .'],
-          [2, '3 . 2 . 1 . 3 . | + . ^ v - . 3 .'], [2, 'U . x U . x 3 . | ^ v - . 2 . 3 .'], [2, '3 . 2 1 . 3 . + | . v . - 2 . . .'],
-          [3, 'U x x U . + v - | v 2 ^ v 1 . 3 ^'], [3, '3 2 1 3 ^ v - v | U . x U x + ^ v'],
+          [1, 's0 . . . p . . . | s+ . . . p . . .'],
+          [2, 's0 . p . s+ . p . | s+ . p . s- . p .'], [2, 's0 . p . s+ . s+ . | p . s- . p . . .'], [2, 's0 s+ . p . s+ . p | . s- . p . . 3 .'],
+          [3, 's0 p s+ p s+ . p . | s+ p s- p s- . p .'], [3, 's0 . p . s+ . p s+ | s+ p s- . p . 3 ^'],
         ],
         reply: [
-          [1, '3 . - . 2 . . . | 3 . . . . . . .'],
-          [2, '+ . - . v . 2 . | / . . 3 . . . .'], [2, 'U . x . + v - . | 2 . 3 . U . x .'],
-          [3, '+ v - v 2 . 3 / | . v - v U x U .'], [3, 'U x 3 ^ v - v 2 | ^ v - v 2 1 B .'],
+          [1, 's- . . . p . . . | s+ . . . . . . .'],
+          [2, 's- . p . s+ . p . | s+ . . . , . s- .'], [2, 'Q . x Q . x Q . | + . v . - . . .'],
+          [3, 's- p s+ p s+ p s+ . | , , , , s- , , ,'], [3, 'Q . x Q . x Q . | ^ v - v 2 ^ v .'],
         ],
         end: [
-          [1, 'S . . . . . . . | . . . . . . . .'], [2, 'S . . S . . U . | . . x x U . . .'], [2, '3 . 2 1 . 3 . - | U . . . x x U .'],
-          [3, 'S . x S . x U . | [+ v - v - v] = . . .'], [3, '^ v - v - v 2 1 | S . X X S . . .'],
+          [1, 'S . . . . . . . | . . . . . . . .'], [2, 'S . x x x x x x | S . . . . . . .'], [2, 's- . p . . . U . | U . x x U . . .'],
+          [3, 'S . x x x x S . | x x S . Q . x x'], [3, 'Q . x Q . x Q x | 3 ^ v - v 2 ^ v'],
         ],
       },
-      shape: { strings: [[5, 4, 3, 2], [4, 3, 2, 1]], bass: 'any', center: [7, 8, 9] },
-      shape2: { strings: [low4, [5, 4, 3, 2]], bass: 'fifth', center: [3, 5] },
-      second: [['comp', 2], ['harmony', 1.5], ['lead', 1]],
-      comp: ['L . . L . . L . | . . L . . . L .', 'S . . . . . . . | r . x x U . . .', 'Lm Lm L Lm Lm L . . | S . . . . . . .'],
-      lead: 'drive',
+      shape: { strings: [[5, 4, 3, 2], top4], bass: 'any', center: [5, 7, 8] },
+      shape2: { strings: [[5, 4, 3, 2]], bass: 'fifth', center: [5, 7] },
+      second: [['comp', 4], ['harmony', 1]],
+      comp: ['S . x x x x x x | S . . . . . . .', 'S . x x S . x x | . . S . . . x x', 'Q . x Q . x Q . | . . Q . x x Q .'],
     },
     b: {
+      line: 2,
       play: {
         call: [
-          [1, 'L . . . L . . . | L . . . S . . .'], [2, 'L . . L . . L . | L Lm Lm L . . X .'], [3, 'L Lm Lm L Lm Lm L X | S . X L . + v -'],
-        ],
-        reply: [[1, 'L . . . L . . . | S . . . . . . .'], [2, 'S . . S . . L . | . X X . L . + v'], [3, 'S . S . X L Lm Lm | L . [+ v - v - v] = .']],
-        end: [[1, 'S . . . . . . . | . . . . . . . .'], [2, 'S . . L . . L . | S . . . . . . .'], [3, 'L L . L L . L L | S . X . + v - v']],
-      },
-      shape: { strings: [low4, [6, 4, 3, 2]], bass: 'root', center: [4, 5, 6] },
-      shape2: { strings: [top4], bass: 'any', center: [9, 11] },
-      second: [['lead', 3], ['parallel', 1]],
-      lead: 'drive',
-    },
-  },
-
-  // Small shapes rolled in threes high on the neck, against lines that keep bouncing off a low pedal note.
-  potion: {
-    song: 'The Ocean and the Beast', artist: 'Lower Definition', tempo: [76, 88], program: 29, tuning: 'dropc',
-    keys: ['F major', 'C major', 'Bb major', 'D minor', 'A minor', 'G minor'],
-    loops: [
-      [[9, 'm9'], [5, 'maj9'], [0, 'maj9'], [7, '69']],
-      [[5, 'maj9'], [9, 'm9'], [7, '69'], [7, '9sus']],
-      [[2, 'm9'], [5, 'maj9'], [9, 'm7'], [0, 'maj9']],
-      [[9, 'm9'], [7, '69'], [5, 'maj9'], [5, 'maj9']],
-    ],
-    a: {
-      play: {
-        call: [
-          [1, '3 . 2 . 1 . 3 . | 2 . 1 . 3 . . .'],
-          [2, '3 2 1 3 2 1 3 2 | 1 3 2 1 3 . - .'], [2, 'B + + . B - . B | + . B - . B . .'], [2, 'B 2 3 . B 3 . 2 | . B 2 . 3 . - .'],
-          [3, '3 2 1 + 2 1 - 2 | 1 3 2 1 + 2 1 3'], [3, 'B + + B - ^ v B | + ^ B v - B + +'],
+          [1, 's0 . . . . . s+ . | . . . . s+ . . .'], [2, 's0 . , . , . s+ . | , . , . s+ . , .'], [2, 's0 , , , s+ , , , | s+ . . . s- . . .'],
+          [3, 's0 , , , , , s+ , | , , , , s+ , , ,'], [3, 's0 , , , s+ , , , | s+ , , , s- , , ,'],
         ],
         reply: [
-          [1, '3 . 2 . 1 . 3 . | . . - . . . . .'],
-          [2, '3 2 1 + 2 1 - 2 | 1 . 3 . - . . .'], [2, 'B 1 2 . ^ v - . | . . 1 2 3 . - .'],
-          [3, 'B 1 2 ^ v - 1 2 | 3 ^ v - v . 2 1'], [3, '3 2 1 3 2 1 + 2 | 1 + 2 1 ^ v - v'],
+          [1, 's- . . . . . s+ . | . . . . . . . .'], [2, 's- . , . , . s+ . | , . , . s- . , .'], [3, 's- , , , , , s+ , | , , s+ , , , s- ,'],
         ],
-        end: [
-          [1, 'S . . . . . . . | . . . . . . . .'], [2, '3 2 1 3 2 1 3 2 | S . . . S . . .'], [2, 'D . D . D . D . | D . D . D . D .'],
-          [3, '3 2 1 + 2 1 - 2 | D D D D d d d d'], [3, 'B 1 2 ^ v - 1 2 | S . Lm Lm S . S .'],
-        ],
+        end: [[1, 's- . . . . . . . | S . . . . . . .'], [2, 's- . , . s- . , . | S . . . . . . .'], [3, 's+ , , , s+ , , , | 3 ^ v - v 2 ^ v']],
       },
-      shape: { strings: [[4, 3, 2, 1], [5, 3, 2, 1]], bass: 'any', center: [8, 10, 11] },
-      shape2: { strings: [[6, 5, 4, 3], [6, 4, 3, 2]], bass: 'root', center: [3, 5] },
-      second: [['comp', 3], ['harmony', 1]],
-      comp: ['Lm Lm S . Lm L S . | L L Lm S . Lm S .', 'L . . S . . L . | . . S . . . L .', 'S . . . . . . . | . . L . . L . .'],
-    },
-    b: {
-      play: {
-        call: [
-          [1, 'L . S . . . L . | S . . . . . . .'], [2, 'Lm Lm S . Lm L S . | L L Lm S . Lm S .'], [3, 'Lm Lm S Lm Lm S Lm S | L L S X S . ^ v'],
-        ],
-        reply: [[1, 'L . . . S . . . | . . . . . . . .'], [2, 'Lm Lm S . Lm L S . | S . . S . . S .'], [3, 'Lm Lm S Lm L S . S | . + ^ v - v S .']],
-        end: [[1, 'S . . . . . . . | . . . . . . . .'], [2, 'S . . S . . S . | . . . . . . . .'], [3, 'S . S S . S . S | [+ v - v - v] S . . .']],
-      },
-      shape: { strings: [low4, [6, 4, 3, 2]], bass: 'root', center: [4, 5] },
-      shape2: { strings: [top4], bass: 'any', center: [10, 12] },
-      second: [['lead', 1]],
-      lead: 'drive',
-    },
-  },
-
-  // A muted low drone, with bright close chords stabbing through it in uneven groups.
-  chiropractor: {
-    song: 'The Choreographer', artist: 'Lower Definition', tempo: [98, 110], program: 29, tuning: 'dropc',
-    keys: ['C major', 'C minor', 'D minor', 'Eb major', 'F major', 'Bb major'],
-    loops: [
-      [[9, 'm9'], [5, 'maj9'], [0, 'maj9'], [7, '9sus']],
-      [[5, 'maj9'], [5, 'maj9'], [9, 'm9'], [7, '69']],
-      [[0, 'maj9'], [9, 'm7'], [5, 'maj9'], [2, 'm9']],
-      [[9, 'm9'], [4, 'm7'], [5, 'maj9'], [7, '69']],
-    ],
-    a: {
-      play: {
-        call: [
-          [1, 'B . . . U . . . | . . . . U . . .'],
-          [2, 'B . Bm Bm U . . U | . . U . Bm Bm U .'], [2, 'Bm Bm Bm Bm U . . U | . . U . . . U .'], [2, 'S . . . S . S . | . . S . . . S .'],
-          [3, 'B Bm Bm Bm U . Bm U | . Bm U . Bm Bm U +'], [3, 'S . S S . S . S | Bm Bm U . Bm Bm U ^'],
-        ],
-        reply: [
-          [1, 'B . . . U . . . | - . . . . . . .'],
-          [2, 'B . Bm Bm U . . - | . . 3 . 2 . . .'], [2, 'S . . S . . S . | Bm Bm . 3 . - . .'],
-          [3, 'B Bm Bm U . + v - | . 2 . Bm U . Bm Bm'], [3, 'S . S . S S . S | . + ^ v - . Bm Bm'],
-        ],
-        end: [
-          [1, 'S . . . . . . . | . . . . . . . .'], [2, 'S . . S . . S . | S . . . Bm Bm Bm Bm'],
-          [3, 'S S . S S . S . | X . Bm Bm S . . .'], [3, 'S . . S . . S . | [+ v - v - v] U . Bm Bm'],
-        ],
-      },
-      shape: { strings: [[6, 4, 3, 2], [6, 3, 2, 1]], bass: 'root', center: [3, 5, 6] },
-      shape2: { strings: [top4], bass: 'any', center: [10, 12] },
-      second: [['comp', 2], ['lead', 2]],
-      comp: ['3 . . . . . 2 . | . . . . 1 . . .', '3 . . 2 . . 1 . | . . . . . . . .', '3 . 2 . 1 . 3 . | 2 . 1 . 3 . 2 .'],
-      lead: 'drive',
-    },
-    b: {
-      play: {
-        call: [
-          [1, '3 . . . . . 2 . | . . . . 1 . . .'], [2, '3 . . 2 . . 1 . | 3 . . 2 . . 1 .'], [3, '3 2 1 3 2 1 + v | 1 3 2 1 ^ v - v'],
-        ],
-        reply: [[1, '3 . . . . . 2 . | . . . . . . . .'], [2, '3 . . 2 . . 1 . | + . . v . . - .'], [3, '3 2 1 3 2 1 - v | 1 . D . D . D .']],
-        end: [[1, 'S . . . . . . . | . . . . . . . .'], [2, 'S . . . . . . . | . . . . 3 . - .'], [3, 'S . . D . . D . | D D D D S . . .']],
-      },
-      shape: { strings: [[5, 4, 3, 2], top4], bass: 'any', center: [7, 9] },
-      shape2: { strings: [[6, 5, 4, 3], [6, 4, 3, 2]], bass: 'root', center: [3, 5] },
+      shape: { strings: [top4], bass: 'any', center: [7, 9] },
+      shape2: { strings: [low4, [6, 4, 3, 2]], bass: 'fifth', center: [4, 5, 7] },
       second: [['comp', 1]],
-      comp: ['S . S S . S . S | S . S . S . S .', 'S . . . . . . . | . . . . . . . .', 'S . . S . . S . | Lm Lm Lm Lm S . . .'],
+      comp: ['S . S . S . S . | S . S . S . S .', 'L . L . L . L . | S . . . L . L .', 'S . x x S . x x | S . S . x x S .'],
     },
   },
 } satisfies Record<string, Vibe>;

@@ -88,7 +88,7 @@
     </div>
     {#if own !== 'standard'}
       <label>
-        <span>Standard tuning<small>The song uses {TUNINGS[own].name}</small></span>
+        <span>{own === 'seven' ? '6-string guitar' : 'Standard tuning'}<small>The song uses {own === 'seven' ? 'a 7-string' : TUNINGS[own].name}</small></span>
         <input type="checkbox" checked={params.tuning === 'standard'} onchange={(e) => onadjust({ tuning: e.currentTarget.checked ? 'standard' : 'song' })} />
       </label>
     {/if}

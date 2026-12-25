@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import * as alphaTab from '@coderline/alphatab';
-import { TUNINGS, VIBE_IDS, generateRiff, vibeOf } from '../src/lib/engine';
+import { TUNINGS, VIBE_IDS, type VibeId, generateRiff, vibeOf } from '../src/lib/engine';
 import { critique } from '../src/lib/engine/critic';
 import { parseRhythm } from '../src/lib/engine/lead';
 import { PADS, parsePattern, split } from '../src/lib/engine/patterns';
@@ -88,7 +88,7 @@ describe('riffs', () => {
           const written = beats.filter((x) => !x.graceType).reduce((a, x) => a + x.displayDuration, 0);
           expect(Math.round(written)).toBe(3840);
           const main = beats.filter((x) => !x.graceType).flatMap((x) => x.notes.filter((n) => !n.isTieDestination));
-          const read = main.map((n) => `${7 - n.string}:${n.isDead ? 'x' : n.fret}`).sort();
+          const read = main.map((n) => `${strings.length + 1 - n.string}:${n.isDead ? 'x' : n.fret}`).sort();
           const sent = bar.flatMap((e) => e.notes.map((n) => `${n.string}:${n.dead ? 'x' : n.fret}`)).sort();
           expect(read).toEqual(sent);
         });
@@ -106,6 +106,40 @@ test('spelling out the random choices recreates the same riff', () => {
     const riff = generateRiff({ seed });
     expect(toAlphaTex(generateRiff(riff.params))).toBe(toAlphaTex(riff));
   }
+});
+
+describe('song signatures', () => {
+  const riffs = (vibe: VibeId, tuning: 'song' | 'standard' = 'song') =>
+    Array.from({ length: 12 }, (_, seed) => generateRiff({ vibe, seed, tuning, complexity: 3, bars: 8 }));
+
+  test('Storey comes first', () => expect(VIBE_IDS[0]).toBe('storey'));
+
+  test('Decafo sweeps one note at a time across at least four neighbouring strings, on 7 strings or 6', () => {
+    for (const tuning of ['song', 'standard'] as const) for (const r of riffs('decafo', tuning)) {
+      const strings = TUNINGS[r.tuning].open.length - 1;
+      expect(strings).toBe(tuning === 'song' ? 7 : 6);
+      const swept = r.guitars[0].bars.slice(0, 4).some((bar) => bar.some((_, i) => {
+        const run = bar.slice(i, i + 4);
+        return run.length === 4 && run.every((e, j) => e.notes.length === 1 && e.notes[0].string === run[0].notes[0]?.string - j);
+      }));
+      expect(swept).toBe(true);
+    }
+  });
+
+  test('Peas taps the bass string and pulls off to a lower fret', () => {
+    let taps = 0;
+    for (const r of riffs('peas')) for (const g of r.guitars) {
+      const events = g.bars.flat();
+      events.forEach((e, i) => {
+        const tapped = e.notes.find((n) => n.tap && n.string >= 4);
+        if (!tapped) return;
+        taps++;
+        const next = events[i + 1]?.notes.find((n) => n.string === tapped.string);
+        if (tapped.to) expect(next!.fret).toBeLessThan(tapped.fret);
+      });
+    }
+    expect(taps).toBeGreaterThan(12);
+  });
 });
 
 describe('playing it', () => {

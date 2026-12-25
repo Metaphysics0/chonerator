@@ -20,8 +20,6 @@ export const SONGS: Record<VibeId, { name: string; colour: string }> = {
   nevermint: { name: 'Never Mint', colour: '#9be0be' },
   decafo: { name: 'Decafo', colour: '#d0b79c' },
   lemonpie: { name: 'Lemon Meringue Pie', colour: '#f6e05a' },
-  potion: { name: 'Potion and the Beast', colour: '#79c9b9' },
-  chiropractor: { name: 'Chiropractor', colour: '#c6ccd6' },
 };
 
 export const MOOD_NAMES: Record<Mood, string> = {

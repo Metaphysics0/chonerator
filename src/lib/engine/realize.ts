@@ -1,6 +1,7 @@
 import { type Gesture, parsePattern } from './patterns';
 import { type Rng } from './rng';
-import { type Chord, type Key, type MelodyScale, chordTones, melodyScale, mod12 } from './theory';
+import { sweepShape } from './sweep';
+import { type Chord, type Key, type MelodyScale, chordTones, inKey, melodyScale, mod12 } from './theory';
 import { type Bar, BAR, HALF, QUARTER, type RiffEvent, type RiffNote, STEP } from './types';
 import { type Tuning } from './tunings';
 import { MAX_FRET, type Pos, type Voicing, fingersFor, isPlayableShape, pitchOf } from './voicings';
@@ -15,6 +16,14 @@ export interface HalfPlan {
   free?: boolean;
 }
 
+/** Habits of a part that its patterns rely on. */
+export interface Touch {
+  /** Let open strings into the melody. */
+  open?: boolean;
+  /** The string the single-string voice lives on. */
+  line?: number;
+}
+
 /** Natural harmonics: fret touched, and how far above the open string it sounds. */
 const HARMONICS: [number, number][] = [[12, 12], [7, 19], [5, 24]];
 /** What a note sounds like, harmonics included. */
@@ -27,7 +36,11 @@ class Ladder {
   readonly lo: number;
   readonly hi: number;
   private readonly inner: Pos[];
-  constructor(readonly v: Voicing, readonly scale: MelodyScale, readonly tuning: Tuning, open = false) {
+  /** Every scale note under the hand, across all strings. */
+  private readonly box: Pos[];
+  private readonly line: number;
+  constructor(readonly v: Voicing, readonly scale: MelodyScale, readonly tuning: Tuning, { open = false, line = 3 }: Touch = {}) {
+    this.line = line;
     this.lo = Math.max(1, v.hi - 4);
     this.hi = Math.min(MAX_FRET, Math.max(v.lo + 4, v.hi + 1));
     const byPitch = new Map<number, Pos>();
@@ -42,6 +55,11 @@ class Ladder {
       for (let fret = Math.max(1, v.lo - 1); fret <= v.hi + 1; fret++) this.add(below, { string, fret });
     }
     this.inner = this.sort([...below.values()]);
+    const wide = new Map<number, Pos>();
+    for (let string = 1; string < tuning.length; string++) {
+      for (let fret = Math.max(1, v.lo - 1); fret <= Math.min(MAX_FRET, v.lo + 4); fret++) this.add(wide, { string, fret });
+    }
+    this.box = this.sort([...wide.values()]);
   }
   private sort(xs: Pos[]) {
     return xs.sort((a, b) => this.pitch(a) - this.pitch(b));
@@ -63,18 +81,44 @@ class Ladder {
     const fits = [1, 2, 3, 4].filter((s) => s !== near && this.scale.all.has(mod12(this.tuning[s]))).sort((a, b) => away(a) - away(b));
     return fits.length ? { string: fits[Math.min(skip, fits.length - 1)], fret: 0 } : null;
   }
-  /** Walks along the third string, turning back at either end of the neck. */
+  /** Next scale note up or down, whichever string it is on. */
+  run(from: Pos, dir: 1 | -1): Pos {
+    const seek = (d: number) => (d > 0 ? this.box.find((p) => this.pitch(p) > this.pitch(from)) : this.box.findLast((p) => this.pitch(p) < this.pitch(from)));
+    return seek(dir) ?? seek(-dir) ?? from;
+  }
+  /** A chord tone on the neighbouring string, the way a sweep crosses strings. */
+  cross(from: Pos, dir: 1 | -1): Pos {
+    const mid = this.v.lo + 1.5;
+    const there = this.box.filter((p) => p.string === from.string - dir && this.isStrong(p) && (this.pitch(p) - this.pitch(from)) * dir > 0);
+    return there.length ? there.reduce((a, b) => (Math.abs(b.fret - mid) < Math.abs(a.fret - mid) ? b : a)) : this.run(from, dir);
+  }
+  /** A chord tone about an octave up, on the top two strings. */
+  leap(from: Pos): Pos | null {
+    const goal = this.pitch(from) + 14;
+    const spots: Pos[] = [];
+    for (const string of [1, 2]) for (let fret = Math.max(1, this.v.lo - 1); fret <= Math.min(MAX_FRET, this.v.lo + 6); fret++) spots.push({ string, fret });
+    const cost = (p: Pos) => Math.abs(this.pitch(p) - goal) + Math.max(0, p.fret - this.v.hi) * 0.7;
+    const good = spots.filter((p) => this.isStrong(p) && this.pitch(p) >= this.pitch(from) + 5);
+    return good.length ? good.reduce((a, b) => (cost(b) < cost(a) ? b : a)) : null;
+  }
+  /** Where the picking hand can tap the bass string: an octave up, or a fifth if the neck runs out. */
+  bassTap(): Pos | null {
+    const { string, fret } = this.v.notes[0];
+    const up = [12, 7].find((d) => fret + d <= MAX_FRET && this.scale.all.has(mod12(this.tuning[string] + fret + d)));
+    return up ? { string, fret: fret + up } : null;
+  }
+  /** Walks along one string, turning back at either end of the neck. */
   along(from: Pos, dir: -1 | 0 | 1): Pos {
-    const fits = (fret: number, set: Set<number>) => fret >= 2 && fret <= 14 && set.has(mod12(this.tuning[3] + fret));
+    const fits = (fret: number, set: Set<number>) => fret >= 2 && fret <= 14 && set.has(mod12(this.tuning[this.line] + fret));
     const seek = (d: number) => {
       for (const set of [this.scale.strong, this.scale.all]) for (let n = 1; n <= 4; n++) if (fits(from.fret + d * n, set)) return from.fret + d * n;
       return null;
     };
     if (dir === 0) {
-      for (let n = 0; n <= 6; n++) for (const fret of [from.fret + n, from.fret - n]) if (fits(fret, this.scale.strong)) return { string: 3, fret };
+      for (let n = 0; n <= 6; n++) for (const fret of [from.fret + n, from.fret - n]) if (fits(fret, this.scale.strong)) return { string: this.line, fret };
       return from;
     }
-    return { string: 3, fret: seek(dir) ?? seek(-dir) ?? from.fret };
+    return { string: this.line, fret: seek(dir) ?? seek(-dir) ?? from.fret };
   }
   /** Harmonics that belong to the chord, nearest the hand first. */
   harmonics(): Pos[] {
@@ -129,7 +173,7 @@ class Ladder {
 }
 
 /** Turns gesture patterns into notes, two half bars per bar. */
-export function realize(halves: HalfPlan[], key: Key, tuning: Tuning, open: boolean, rng: Rng): Bar[] {
+export function realize(halves: HalfPlan[], key: Key, tuning: Tuning, touch: Touch, rng: Rng): Bar[] {
   const heard = (p: Pos) => pitchOf(p, tuning);
   const bars: Bar[] = [];
   // Decided once, so a repeated bar comes out identical.
@@ -139,6 +183,9 @@ export function realize(halves: HalfPlan[], key: Key, tuning: Tuning, open: bool
   let previous: { event: RiffEvent; pos: Pos } | null = null;
   let tapped: Pos | null = null;
   let walker: Pos | null = null;
+  let swept: Pos[] | null = null;
+  let struck: RiffNote[] = [];
+  let bassTap: RiffNote | null = null;
   let chimes = 0;
 
   for (let h = 0; h < halves.length; h++) {
@@ -146,7 +193,8 @@ export function realize(halves: HalfPlan[], key: Key, tuning: Tuning, open: bool
     if (h % 2 === 0) bars.push([]);
     const bar = bars[bars.length - 1];
     const offset = (h % 2) * HALF;
-    const ladder = new Ladder(voicing, melodyScale(chord, key), tuning, open);
+    const ladder = new Ladder(voicing, melodyScale(chord, key), tuning, touch);
+    if (fresh || !swept) swept = sweepShape(chord, key, tuning, swept ? Math.min(...swept.map((n) => n.fret)) : voicing.lo);
     const top = voicing.notes[voicing.notes.length - 1];
     let inner: Pos = voicing.notes[1];
     if (!melody || (fresh && !free)) {
@@ -176,7 +224,7 @@ export function realize(halves: HalfPlan[], key: Key, tuning: Tuning, open: bool
         event.notes = voicing.notes.slice(-3).map((n) => ({ string: n.string, fret: Math.max(1, n.fret), dead: true }));
       } else if (token === 'X') {
         event.role = 'dead';
-        event.notes = [1, 2, 3, 4, 5, 6].map((string) => ({ string, fret: Math.max(1, voicing.lo), dead: true }));
+        event.notes = tuning.slice(1).map((_, i) => i + 1).map((string) => ({ string, fret: Math.max(1, voicing.lo), dead: true }));
       } else if (token === 'L') {
         event.notes = chordNotes(voicing.notes.slice(0, 2), false);
         melody = top;
@@ -184,19 +232,52 @@ export function realize(halves: HalfPlan[], key: Key, tuning: Tuning, open: bool
         event.notes = chordNotes([voicing.notes[0]]);
       } else if (token === 'F') {
         event.notes = chordNotes([alternateBass(voicing, chord, tuning)]);
-      } else if (/[0-3]/.test(token)) {
+      } else if (/^[0-3]$/.test(token)) {
         const n = voicing.notes.length;
         const index = n >= 4 ? [0, 1, n - 2, n - 1][+token] : [0, 1, 1, n - 1][+token];
         event.notes = chordNotes([voicing.notes[index]]);
+        sung = voicing.notes[index];
         if (index === n - 1) melody = top;
       } else if (token[0] === 'i') {
         inner = ladder.innerStep(inner, token === 'i+' ? 1 : token === 'i-' ? -1 : 0);
         event.notes = chordNotes([inner], false);
       } else if (token[0] === 's') {
-        const next: Pos = walker && token !== 's' ? ladder.along(walker, token === 's+' ? 1 : -1) : ladder.along(walker ?? { string: 3, fret: voicing.lo + 2 }, 0);
+        const start = { string: touch.line ?? 3, fret: token === 's0' ? Math.min(voicing.lo, 5) : voicing.lo + 2 };
+        const next: Pos = walker && /[+-]/.test(token) ? ladder.along(walker, token === 's+' ? 1 : -1) : ladder.along((token === 's' && walker) || start, 0);
         if (previous) connect(previous, next, 'slide', 5);
         walker = next;
         event.notes = chordNotes([next]);
+        event.role = 'melody';
+      } else if (token === 'p' && previous && previous.pos.fret > 0 && inKey(tuning[previous.pos.string], key)) {
+        const link = previous.event.notes.find((n) => n.string === previous!.pos.string);
+        if (link) link.to = 'hammer';
+        event.notes = chordNotes([{ string: previous.pos.string, fret: 0 }]);
+        event.role = 'melody';
+      } else if (token === ',') {
+        event.notes = (struck.length ? struck : [top as RiffNote]).map(({ string, fret, dead }) => ({ string, fret, ...(dead && { dead }) }));
+        event.role = 'melody';
+      } else if (token[0] === 'a') {
+        const next: Pos = swept[+token[1]];
+        if (previous) connect(previous, next, next.fret < previous.pos.fret ? 'slide' : 'hammer', 4);
+        event.notes = chordNotes([next], false);
+      } else if (token === 'P') {
+        event.notes = chordNotes([swept[0], swept[2], swept[3]], false);
+      } else if (token[0] === 'n') {
+        const from: Pos = previous?.pos ?? melody!;
+        const next = token[1] === '>' ? ladder.cross(from, -1) : token[1] === '<' ? ladder.cross(from, 1) : ladder.run(from, token[1] === '-' ? -1 : 1);
+        if (previous) connect(previous, next, 'hammer', 4);
+        event.notes = [{ ...next }];
+        event.role = 'melody';
+        sung = melody = next;
+      } else if (token === 'j') {
+        const next = ladder.leap(previous?.pos ?? voicing.notes[1]) ?? top;
+        event.notes = chordNotes([next]);
+        melody = next;
+      } else if (token === 'T' && ladder.bassTap()) {
+        event.notes = [{ ...ladder.bassTap()!, tap: true }];
+      } else if (token === 'Q') {
+        event.notes = widePair(ladder, heard(melody!)).map((n) => (n.dead ? n : { ...n, ...(!muted && { ring: true }) }));
+        melody = event.notes[2];
         event.role = 'melody';
       } else if (token === 'o' || token === 'O') {
         const string = ladder.openString(walker?.string ?? previous?.pos.string ?? top.string, token === 'O' ? 1 : 0);
@@ -254,6 +335,10 @@ export function realize(halves: HalfPlan[], key: Key, tuning: Tuning, open: bool
       }
       const top1: Pos | null = sung ?? (event.role !== 'rest' && event.role !== 'dead' && event.notes.length === 1 && !event.staccato ? event.notes[0] : null);
       previous = top1 ? { event, pos: top1 } : null;
+      // A tapped bass note is pulled off to whatever the fretting hand holds on that string next.
+      if (bassTap && event.notes.some((n) => n.string === bassTap!.string && n.fret !== bassTap!.fret && !n.dead)) bassTap.to = 'hammer';
+      bassTap = token === 'T' && event.notes[0]?.tap ? event.notes[0] : null;
+      if (event.notes.length && event.role !== 'dead') struck = event.notes;
       bar.push(event);
     }
   }
@@ -277,7 +362,7 @@ function withDownbeat(gestures: Gesture[], fresh: boolean, midBar: boolean): Ges
   if (!fresh) return gestures;
   const first = gestures[0];
   if (!first || first.at > 0) return [{ token: 'B', at: 0 }, ...gestures];
-  if ('BSCL0123bs'.includes(first.token[0]) || (first.token === 'r' && !midBar)) return gestures;
+  if ('BSCL0123bsaPQ'.includes(first.token[0]) || (first.token === 'r' && !midBar)) return gestures;
   return [{ token: 'B', at: 0 }, ...gestures.slice(1)];
 }
 
@@ -333,6 +418,20 @@ function doubleStop(ladder: Ladder, pitch: number, taste: number): [Pos, Pos] {
     return move * 1.3 + (move === 0 ? 1 : 0) + (gap === 5 ? 0 : 0.7) + (ladder.isStrong(low) ? 0 : 1.5) + ((taste * 97 * (low.string * 5 + low.fret * 3 + high.fret)) % 1) * 1.2;
   };
   return pairs.map((p) => [p, cost(p)] as const).reduce((a, b) => (b[1] < a[1] ? b : a))[0];
+}
+
+/** A sixth or seventh on two strings with the one between them muted, near the melody. */
+function widePair(ladder: Ladder, pitch: number): RiffNote[] {
+  let best: { cost: number; notes: [Pos, Pos] } | null = null;
+  for (const low of ladder.rungs) for (const high of ladder.rungs) {
+    const gap = ladder.pitch(high) - ladder.pitch(low);
+    if (low.string - high.string !== 2 || gap < 7 || gap > 11 || !low.fret || !high.fret || Math.abs(low.fret - high.fret) > 3) continue;
+    const cost = Math.abs(ladder.pitch(high) - pitch) + (ladder.isStrong(high) ? 0 : 3) + (ladder.isStrong(low) ? 0 : 1.5);
+    if (!best || cost < best.cost) best = { cost, notes: [low, high] };
+  }
+  if (!best) return ladder.v.notes.slice(-3).map((n) => ({ ...n }));
+  const [low, high] = best.notes;
+  return [low, { string: high.string + 1, fret: Math.min(low.fret, high.fret), dead: true }, high];
 }
 
 /** The neo-soul flick: one note of the pair is hammered from the scale note below it. */

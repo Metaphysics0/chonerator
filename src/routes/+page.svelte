@@ -9,7 +9,7 @@
   import Options from '$lib/components/Options.svelte';
   import Songs from '$lib/components/Songs.svelte';
   import Transport from '$lib/components/Transport.svelte';
-  import { type Riff, type RiffParams, TUNINGS, type VibeId, generateRiff, randomSeed, rerollBars, vibeOf } from '$lib/engine';
+  import { type Riff, type RiffParams, TUNINGS, VIBE_IDS, type VibeId, generateRiff, randomSeed, rerollBars, vibeOf } from '$lib/engine';
   import { APP_NAME, type Pins, SONGS, SOURCE_URL } from '$lib/labels';
   import { type Recipe, cook, fromHash, toHash } from '$lib/link';
   import { Player } from '$lib/player.svelte';
@@ -26,7 +26,7 @@
   const made = $derived(page.state.made ?? 0);
 
   const song = $derived(riff && vibeOf(riff.params.vibe));
-  const sleeve = $derived(SONGS[riff?.params.vibe ?? 'broswood'].colour);
+  const sleeve = $derived(SONGS[riff?.params.vibe ?? VIBE_IDS[0]].colour);
 
   $effect(() => {
     // Set on the root so it also fills the space revealed by overscrolling, and the browser's own bars on phones.
@@ -56,7 +56,7 @@
     const recipe = fromHash(location.hash);
     if (recipe) return show(cook(recipe));
     if (location.hash.length > 1) notice = "That link isn't a riff we can open, so here's a new one.";
-    const first = generateRiff({ vibe: 'broswood', bars: 8, ending: true });
+    const first = generateRiff({ vibe: VIBE_IDS[0], bars: 8, ending: true });
     show(first);
     location.replace(`#${toHash(first)}`);
   }
@@ -186,7 +186,7 @@
       {#if riff && song}
         <div class="caption">
           <h2>Vibe simulator: {song.song} by {song.artist}</h2>
-          <p>{riff.key.name}, {riff.params.tempo} bpm{#if riff.tuning !== 'standard'}, tuned {TUNINGS[riff.tuning].name}{/if}</p>
+          <p>{riff.key.name}, {riff.params.tempo} bpm{#if riff.tuning !== 'standard'}, {#if TUNINGS[riff.tuning].open.length > 7}7-string{', '}{/if}tuned {TUNINGS[riff.tuning].name}{/if}</p>
         </div>
         {#if prefs.chords}<BarMap {riff} bind:kept current={player.bar} onrewrite={rewrite} />{/if}
       {/if}

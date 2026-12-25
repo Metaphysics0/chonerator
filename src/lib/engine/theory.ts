@@ -51,14 +51,16 @@ export function parseKey(text: string): Key {
 export const relativeMajor = (key: Pick<Key, 'tonic' | 'mode'>) =>
   key.mode === 'major' ? key.tonic : mod12(key.tonic + 3);
 
+export const inKey = (pitch: number, key: Pick<Key, 'tonic' | 'mode'>) =>
+  [0, 2, 4, 5, 7, 9, 11].includes(mod12(pitch - relativeMajor(key)));
+
 export function pcName(pc: number, key: Pick<Key, 'tonic' | 'mode'>): string {
   return (FLAT_MAJORS.has(relativeMajor(key)) ? FLAT : SHARP)[mod12(pc)];
 }
 
 export function makeChord(root: number, quality: Quality, key: Key): Chord {
   // Chords from outside the key are borrowed or slide down into place, so they read better as flats.
-  const inKey = [0, 2, 4, 5, 7, 9, 11].includes(mod12(root - relativeMajor(key)));
-  const name = inKey ? pcName(root, key) : FLAT[mod12(root)];
+  const name = inKey(root, key) ? pcName(root, key) : FLAT[mod12(root)];
   return { root: mod12(root), quality, name: name + QUALITIES[quality].symbol };
 }
 

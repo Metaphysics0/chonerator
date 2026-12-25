@@ -4,8 +4,8 @@ A tribute to CHON. Pick a song, set how hard it should be, and it writes a new t
 plays it and gives you the tab.
 
 It copies how a song is played (hand shapes, picking, how the chords move, what the second guitar does), never its notes.
-Most songs are by CHON; there are also nods to Polyphia, Covet, American Football, Animals as Leaders, Dance Gavin Dance
-and Lower Definition. Made by a fan, not affiliated with any of them.
+Most songs are by CHON; there are also nods to Polyphia, Covet, American Football, Animals as Leaders and
+Dance Gavin Dance. Made by a fan, not affiliated with any of them.
 
 A static web app (no server) with a tab player, and the same engine on the command line.
 
@@ -27,12 +27,12 @@ bun demos                                  # rebuild demos/, one riff per song
 
 | Option | Values |
 | --- | --- |
-| `--song` | `broswood`, `peas`, `otterslide`, `bubblebream`, `storey`, `floofy`, `toast`, `planecod`, `shibainuya`, `nevermint`, `decafo`, `lemonpie`, `potion`, `chiropractor` |
+| `--song` | `storey`, `broswood`, `peas`, `otterslide`, `bubblebream`, `floofy`, `toast`, `planecod`, `shibainuya`, `nevermint`, `decafo`, `lemonpie` |
 | `--difficulty` | 1 (gentle) to 5 (show off) |
 | `--key` | e.g. `"E major"`, `"C# minor"`; left out, one that suits the song |
 | `--mood` | `dreamy`, `warm`, `melancholic`, `bright`, `nocturnal`, `restless`; left out, the song's own kind of chords |
 | `--bars` | 4, 8 or 16 (16 = an A and a B section) |
-| `--standard` | standard tuning, for songs that use another |
+| `--standard` | a 6-string in standard tuning, for songs that use something else |
 | `--tempo`, `--seed`, `--count`, `--out` | |
 | `--loop` | leave out the final ringing chord |
 
@@ -46,7 +46,7 @@ a link holds the settings, the seed and each rewrite, not the notes, so an engin
    down") rather than notes; the header of `patterns.ts` explains the notation.
 2. `harmony.ts` picks a four-bar chord loop from the recipe, or one for the chosen mood.
 3. `voicings.ts` searches the fretboard for playable grips and chains them so the hand moves little and the top note sings.
-4. `realize.ts` turns gestures into frets within reach of the current grip.
+4. `realize.ts` turns gestures into frets within reach of the current grip; `sweep.ts` lays out swept arpeggios.
 5. `lead.ts` writes the second guitar's leads and harmonies.
 6. `critic.ts` scores 24 takes on playability, melodic leaps, clashes and variety; the best one wins.
 
