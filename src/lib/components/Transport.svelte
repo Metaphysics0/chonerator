@@ -43,12 +43,12 @@
 </div>
 
 <style>
-  .transport { position: sticky; bottom: 0; z-index: 1100; background: var(--panel); }
+  .transport { position: sticky; bottom: 0; z-index: 1100; background: var(--ink); color: var(--paper); }
   .inner { display: flex; align-items: center; gap: 1rem; max-width: var(--page); margin: 0 auto; padding: 0.6rem var(--gutter); }
-  .play { display: grid; place-items: center; width: 3rem; height: 3rem; flex: none; background: var(--tint); color: var(--on-tint); border: 0; border-radius: 50%; }
-  .play:hover:not(:disabled) { filter: brightness(1.08); }
+  .play { display: grid; place-items: center; width: 3rem; height: 3rem; flex: none; background: var(--sleeve); color: var(--ink); border: 0; border-radius: 50%; }
+  .play:hover:not(:disabled) { background: color-mix(in srgb, var(--sleeve) 75%, var(--paper)); }
   .time { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .total { color: var(--soft); }
+  .total { opacity: 0.7; }
   .speed { width: 17rem !important; gap: 0.75rem !important; }
   output { min-width: 2.75rem; text-align: right; font-variant-numeric: tabular-nums; }
   p { padding: 0.35rem 0.65rem 0.5rem; font-size: 0.875rem; color: var(--soft); }

@@ -1,20 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import * as alphaTab from '@coderline/alphatab';
-import { MOODS, STYLES, type Riff, type RiffParams, generateRiff, rerollBars } from '../src/lib/engine';
+import { TUNINGS, VIBE_IDS, generateRiff, vibeOf } from '../src/lib/engine';
 import { critique } from '../src/lib/engine/critic';
 import { parseRhythm } from '../src/lib/engine/lead';
-import { PADS, PATTERNS, parsePattern } from '../src/lib/engine/patterns';
+import { PADS, parsePattern, split } from '../src/lib/engine/patterns';
 import { QUALITIES, type Quality, makeChord, melodyScale, parseKey } from '../src/lib/engine/theory';
 import { findVoicings, isPlayableShape } from '../src/lib/engine/voicings';
 import { splitDuration, toAlphaTex } from '../src/lib/export/alphatex';
 import { toGuitarPro, toMidi } from '../src/lib/export/files';
-
-const sweep: Riff[] = [];
-let seed = 1;
-for (const style of STYLES) for (const mood of MOODS) for (const complexity of [1, 3, 5]) {
-  const key = ['E major', 'C# minor', 'Bb major', 'F minor', 'G major'][seed % 5];
-  sweep.push(generateRiff({ seed: seed++, style, mood, complexity, key, bars: ([4, 8, 16] as const)[seed % 3], ending: seed % 2 === 0 }));
-}
+import { errorsIn, sweep } from './sweep';
 
 describe('theory and voicings', () => {
   test('keys', () => {
@@ -23,12 +17,14 @@ describe('theory and voicings', () => {
     expect(() => parseKey('H major')).toThrow();
   });
 
-  test('every chord quality has playable voicings on every root', () => {
+  test('every song has playable chords on every root, in its own tuning and in standard', () => {
     const key = parseKey('C major');
-    for (const quality of Object.keys(QUALITIES) as Quality[]) for (let root = 0; root < 12; root++) for (const rooted of [true, false]) {
-      const found = findVoicings(makeChord(root, quality, key), { rooted, center: 7, minNotes: 4 });
-      expect(found.length).toBeGreaterThan(0);
-      expect(found.every((v) => isPlayableShape(v.notes))).toBe(true);
+    for (const id of VIBE_IDS) for (const tuning of new Set([vibeOf(id).tuning, 'standard'] as const)) for (const part of [vibeOf(id).a, vibeOf(id).b]) {
+      for (const shape of [part.shape, part.shape2]) for (const quality of Object.keys(QUALITIES) as Quality[]) for (let root = 0; root < 12; root++) {
+        const found = findVoicings(makeChord(root, quality, key), shape, shape.center[0], TUNINGS[tuning].open);
+        if (!found.length) throw new Error(`${id} ${tuning}: nothing for ${root} ${quality} on ${JSON.stringify(shape)}`);
+        expect(found.every((v) => isPlayableShape(v.notes))).toBe(true);
+      }
     }
   });
 
@@ -40,8 +36,11 @@ describe('theory and voicings', () => {
 });
 
 test('every pattern fills exactly half a bar', () => {
-  for (const set of Object.values(PATTERNS)) for (const entries of Object.values(set)) for (const [, p] of entries) parsePattern(p);
-  PADS.flat().forEach(parsePattern);
+  for (const id of VIBE_IDS) for (const part of [vibeOf(id).a, vibeOf(id).b]) {
+    for (const entries of Object.values(part.play)) for (const [, bar] of entries) split(bar).forEach(parsePattern);
+    part.comp?.forEach((bar) => split(bar).forEach(parsePattern));
+  }
+  PADS.forEach((bar) => split(bar).forEach(parsePattern));
   expect(() => parsePattern('B . .')).toThrow();
   expect(parseRhythm('n . . . n n n n [nnnnnn] n . . .').length).toBe(12);
 });
@@ -60,8 +59,8 @@ describe('riffs', () => {
     expect(toAlphaTex(generateRiff({ seed: 42 }))).not.toBe(toAlphaTex(generateRiff({ seed: 43 })));
   });
 
-  test('full bars and playable shapes in every style, mood and difficulty', () => {
-    for (const r of sweep) expect(critique(r.guitars, r.chords, r.params.tempo).errors).toEqual([]);
+  test('full bars and playable shapes in every song, mood and difficulty', () => {
+    for (const r of sweep) expect(errorsIn(r)).toEqual([]);
   });
 
   test('hammer-ons and slides always lead to a different fret on the same string', () => {
@@ -78,7 +77,8 @@ describe('riffs', () => {
     for (const r of sweep) {
       const score = alphaTab.importer.ScoreLoader.loadScoreFromBytes(toGuitarPro(r), new alphaTab.Settings());
       expect(score.tracks.length).toBe(2);
-      expect(score.masterBars[0].tripletFeel !== alphaTab.model.TripletFeel.NoTripletFeel).toBe(r.swing);
+      const strings = [...TUNINGS[r.tuning].open.slice(1)];
+      for (const track of score.tracks) expect(track.staves[0].tuning).toEqual(strings);
       r.guitars.forEach((g, t) => {
         const bars = score.tracks[t].staves[0].bars;
         expect(bars.length).toBe(g.bars.length);
@@ -101,20 +101,6 @@ describe('riffs', () => {
   });
 });
 
-test('the original demos never change', () => {
-  // Shared links depend on this. If it fails on purpose, old links will open different riffs.
-  const demos: [RiffParams['style'], RiffParams['mood'], string, number, string][] = [
-    ['chord-melody', 'dreamy', 'E major', 3, 'tdkj5dyshkok'], ['chord-melody', 'melancholic', 'F# minor', 5, 'y1hv7b4tlz1y'],
-    ['interlock', 'bright', 'B major', 3, '2edv0c26x6v6n'], ['cascade', 'dreamy', 'C# minor', 4, '3piuwmws3z3cp'],
-    ['neo-soul', 'warm', 'Db major', 3, '30ouhqd8ajk25'], ['neo-soul', 'nocturnal', 'B minor', 4, '1rf7ts42ejvxf'],
-    ['lofi', 'warm', 'A major', 2, '3r3quu64uc7u6'], ['lofi', 'melancholic', 'E minor', 3, 'hocmi1ajjusd'],
-  ];
-  demos.forEach(([style, mood, key, complexity, print], i) => {
-    const riff = generateRiff({ style, mood, key, complexity, seed: 101 + i, bars: 16, ending: true });
-    expect(Bun.hash(toAlphaTex(riff)).toString(36)).toBe(print);
-  });
-});
-
 test('spelling out the random choices recreates the same riff', () => {
   for (let seed = 1; seed < 12; seed++) {
     const riff = generateRiff({ seed });
@@ -122,35 +108,14 @@ test('spelling out the random choices recreates the same riff', () => {
   }
 });
 
-describe('rerolling bars', () => {
-  const body = (r: Riff, guitar: number, bar: number) =>
-    JSON.stringify(r.guitars[guitar].bars[bar].map((e) => ({ ...e, notes: e.notes.map(({ to, ...n }) => n) })));
-
-  test('changes the chosen bars, keeps the rest, and stays playable', () => {
-    for (const r of sweep) {
-      const bars = [1, 3];
-      const next = rerollBars(r, { seed: 9, bars, guitars: 'both' });
-      expect(critique(next.guitars, next.chords, next.params.tempo).errors).toEqual([]);
-      expect(next.chords).toEqual(r.chords);
-      r.guitars[0].bars.forEach((_, b) => {
-        if (bars.includes(b)) return;
-        expect(body(next, 0, b)).toBe(body(r, 0, b));
-        expect(body(next, 1, b)).toBe(body(r, 1, b));
-      });
-      expect(bars.some((b) => body(next, 0, b) !== body(r, 0, b))).toBe(true);
-      for (const g of next.guitars) g.bars.flat().forEach((e, i, all) => e.notes.filter((n) => n.to).forEach((n) => {
-        const target = all[i + 1]?.notes.find((x) => x.string === n.string);
-        expect(target && target.fret !== n.fret).toBe(true);
-      }));
-    }
-  });
-
-  test('can rewrite only the second guitar, and replays exactly', () => {
-    for (const r of sweep.slice(0, 30)) {
-      const edit = { seed: 5, bars: [0, 1, 2, 3], guitars: 'second' } as const;
-      const next = rerollBars(r, { ...edit, bars: [...edit.bars] });
-      expect(next.guitars[0].bars.map((_, b) => body(next, 0, b))).toEqual(r.guitars[0].bars.map((_, b) => body(r, 0, b)));
-      expect(toAlphaTex(rerollBars(r, { ...edit, bars: [...edit.bars] }))).toBe(toAlphaTex(next));
+describe('playing it', () => {
+  test('nothing asks for a leap the hand cannot make, and the melody sings', () => {
+    for (const id of VIBE_IDS) {
+      const reports = sweep.filter((r) => r.params.vibe === id && r.params.complexity < 5)
+        .map((r) => ({ bars: r.guitars[0].bars.length, ...critique(r.guitars, r.chords, r.params.tempo, TUNINGS[r.tuning].open) }));
+      const bars = reports.reduce((a, r) => a + r.bars, 0);
+      expect(reports.reduce((a, r) => a + r.awkward, 0) / bars).toBeLessThan(0.2);
+      expect(reports.reduce((a, r) => a + r.leaps, 0) / reports.length).toBeLessThan(0.3);
     }
   });
 });

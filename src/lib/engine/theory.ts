@@ -18,6 +18,7 @@ export const QUALITIES = {
   '9': { core: [4, 10, 2], extra: [7], symbol: '9' },
   '13': { core: [4, 10, 9], extra: [2], symbol: '13' },
   '9sus': { core: [5, 10, 2], extra: [7], symbol: '9sus4' },
+  m7b5: { core: [3, 10, 6], extra: [], symbol: 'm7b5' },
   '7b9': { core: [4, 10, 1], extra: [7], symbol: '7b9' },
   '7#9': { core: [4, 10, 3], extra: [7], symbol: '7#9' },
 } as const satisfies Record<string, { core: readonly number[]; extra: readonly number[]; symbol: string }>;

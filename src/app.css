@@ -1,44 +1,41 @@
+/* The page is a record sleeve: one flat colour that changes with the song, printed in a single ink. */
 :root {
-  --night: #1b1826;
-  --panel: #242033;
-  --raised: #2f2a42;
-  --line: #433c5a;
-  --text: #f3eef7;
-  --soft: #b7aec9;
-  --tint: #f4a3b4;
-  --on-tint: #1b1826;
-  --radius: 10px;
+  --sleeve: #f7a9a1;
+  --ink: #16243f;
+  --soft: #55617a;
+  --paper: #fff;
+  --radius: 8px;
   --page: 82rem;
   --gutter: clamp(1rem, 3vw, 2rem);
-  color-scheme: dark;
+  color-scheme: light;
+  accent-color: var(--ink);
   font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.45;
 }
 
 * { box-sizing: border-box; }
-html { background: var(--night); scroll-padding-bottom: 7rem; }
-body { margin: 0; background: var(--night); color: var(--text); }
+html { scroll-padding-bottom: 7rem; }
+body { margin: 0; color: var(--ink); }
 h1, h2, p, fieldset, legend { margin: 0; padding: 0; border: 0; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
-::selection { background: var(--tint); color: var(--on-tint); }
+::selection { background: var(--ink); color: var(--paper); }
 button:disabled { cursor: not-allowed; opacity: 0.45; }
-:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+:focus-visible { outline: 2.5px solid currentColor; outline-offset: 2px; }
 
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
-  min-height: 2.75rem; padding: 0 0.9rem; white-space: nowrap;
-  background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius);
+  min-height: 2.75rem; padding: 0 0.8rem; white-space: nowrap; font-weight: 600;
+  background: none; border: 0; border-radius: var(--radius);
 }
-.button:hover:not(:disabled) { border-color: var(--soft); }
+.button:hover:not(:disabled), .button[aria-expanded='true'] { background: color-mix(in srgb, currentColor 12%, transparent); }
 
 /* alphaTab draws these itself, so they can't be scoped to a component. */
-.at-cursor-bar { background: color-mix(in srgb, var(--tint) 9%, transparent); }
-.at-cursor-beat { background: var(--tint); width: 2px; }
-.at-selection div { background: color-mix(in srgb, var(--tint) 20%, transparent); }
-.at-highlight * { fill: var(--tint); stroke: var(--tint); }
+.at-cursor-bar { background: color-mix(in srgb, var(--sleeve) 30%, transparent); }
+.at-cursor-beat { background: var(--ink); width: 2px; }
+.at-selection div { background: color-mix(in srgb, var(--sleeve) 45%, transparent); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

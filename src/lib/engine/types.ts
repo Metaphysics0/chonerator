@@ -1,15 +1,14 @@
 import { type ChordSpan, type Mood } from './harmony';
-import { type Texture } from './patterns';
+import { type Halves } from './patterns';
 import { type Chord, type Key } from './theory';
+import { type TuningName } from './tunings';
+import { type VibeId } from './vibes';
 import { type Voicing } from './voicings';
 
 export const QUARTER = 960;
 export const STEP = 240; // one 16th
 export const HALF = 1920;
 export const BAR = 3840;
-
-export const STYLES = ['chord-melody', 'interlock', 'cascade', 'neo-soul', 'lofi', 'post-hardcore'] as const;
-export type Style = (typeof STYLES)[number];
 
 export interface RiffNote {
   string: number;
@@ -21,6 +20,10 @@ export interface RiffNote {
   /** Palm muted. */
   muted?: boolean;
   vibrato?: boolean;
+  /** Natural harmonic: touch the string over this fret. */
+  harmonic?: boolean;
+  /** Tapped with the picking hand. */
+  tap?: boolean;
 }
 
 export interface RiffEvent {
@@ -53,8 +56,11 @@ export interface GuitarPart {
 export interface RiffParams {
   seed: number;
   key: string;
-  mood: Mood;
-  style: Style;
+  /** Null keeps the chords the song itself would use. */
+  mood: Mood | null;
+  vibe: VibeId;
+  /** The song's own tuning, or standard for everything. */
+  tuning: 'song' | 'standard';
   bars: 4 | 8 | 16;
   tempo: number;
   /** 1 = beginner friendly, 5 = show-off. */
@@ -68,17 +74,18 @@ export interface SectionPlan {
   bar: number;
   bars: number;
   name: string;
-  texture: Texture;
+  part: 'a' | 'b';
   second: Second;
   /** Pattern pair for each bar of the first guitar. */
-  layout: [string, string][];
-  padShape: string[];
+  layout: Halves[];
+  /** The bar the second guitar repeats when it holds chords or comps. */
+  under: Halves;
   spans: ChordSpan[];
   voicings: [Voicing[], Voicing[]];
 }
 
 /** How the second guitar relates to the first. */
-export type Second = 'mirror' | 'parallel' | 'harmony' | 'pad' | 'lead';
+export type Second = 'mirror' | 'parallel' | 'harmony' | 'pad' | 'comp' | 'lead';
 
 /** Rewrites some bars and leaves everything else, including the chords, alone. */
 export interface Reroll {
@@ -92,7 +99,7 @@ export interface Riff {
   params: RiffParams;
   title: string;
   key: Key;
-  swing: boolean;
+  tuning: TuningName;
   /** General MIDI guitar sound. */
   program: number;
   chords: ChordSlot[];

@@ -1,150 +1,45 @@
 import { type Rng } from './rng';
 
 /**
- * Patterns are half bars written as eight 16th-note tokens. A quarter-note's worth can
- * instead be a sextuplet: "[t t t t t t]". Tokens describe gestures, not notes, so the
- * same pattern can be replayed over any chord and still sound like the same idea.
+ * A pattern is one bar in two halves, "first half | second half", each of eight 16th-note tokens.
+ * A quarter-note's worth can instead be a sextuplet: "[t t t t t t]". Tokens describe gestures,
+ * not notes, so a pattern can be played over any chord and still sound like the same idea.
  *
- *   B  bass note            F  fifth/octave bass      0-3  voicing note, low to high
- *   S  full chord           U  upper part of chord    C c  same, but chopped short
- *   D  double-stop with a grace hammer-on             d    plain double-stop
- *   +  step up   -  step down   =  settle on the nearest chord tone
- *   ^  hammer up v  pull down (same string if possible)
+ *   B  bass note             F  fifth/octave bass      0-3  voicing note, low to high
+ *   S  full chord            U  upper part of chord    C c  same, but chopped short
+ *   D  double-stop with a grace hammer-on              d    plain double-stop
+ *   +  step up    -  step down    =  settle on the nearest chord tone
+ *   ^  hammer up  v  pull down    /  slide up   \  slide down, all on the same string
  *   <  drop down to start a climb
- *   L  low shell, bass plus one (the 7th, usually)    X  full-string chop
- *   m  after a bass, voice or shell token: palm mute it, e.g. Bm 1m Lm
- *   x  muted strum          .  let it ring            r    rest
+ *   i  inner voice between bass and melody; i+ and i- walk it
+ *   t  tap high on the string just played; a following v pulls back to the fretted note
+ *   o  ringing open string   O  the next open string over   H  natural harmonic
+ *   s  a voice that keeps to the third string; s+ and s- walk it up and down the neck
+ *   L  low shell, bass plus one    X  full-string chop    x  muted strum
+ *   .  let it ring           r  rest
+ *
+ *   b before a token strikes the bass with it: b3 b+ b=     m after a token palm-mutes it: Bm i-m
  */
-export type Texture = 'cascade' | 'cell' | 'chordMelody' | 'groove' | 'spread' | 'legato' | 'drive' | 'stabs';
-type Level = 1 | 2 | 3;
-type Entry = [Level, string];
-interface PatternSet {
-  open: Entry[];
-  mid: Entry[];
+export type Level = 1 | 2 | 3;
+export type Entry = [Level, string];
+export interface PatternSet {
+  /** The idea. Heard in bars 1 and 3 of every phrase. */
+  call: Entry[];
+  /** What answers it, in bar 2. */
+  reply: Entry[];
+  /** How the phrase lands, in bar 4. */
   end: Entry[];
 }
-
-export const PATTERNS: Record<Texture, PatternSet> = {
-  cascade: {
-    open: [
-      [1, 'B . 2 . 3 . - .'], [1, 'B . 1 2 3 . . -'],
-      [2, 'B 1 2 3 v . 2 .'], [2, 'B 1 2 3 . - v .'], [2, 'B . 2 3 . + v .'],
-      [3, 'B 1 2 3 v v 2 .'], [3, 'B 1 2 3 ^ v - v'], [3, 'B 2 3 ^ v - v 2'],
-    ],
-    mid: [
-      [1, 'F . 3 . 2 . . .'], [1, 'B . 2 . 3 . . .'],
-      [2, '1 . 3 2 . - v .'], [2, 'B . 2 3 . . ^ v'], [2, 'B 1 2 3 . . . -'],
-      [3, 'B 1 2 3 . . + v'], [3, 'F 2 3 . + v - v'], [3, '1 2 3 + v - v 2'],
-    ],
-    end: [
-      [1, 'B . U . . . . .'], [2, 'B . U . . - v -'], [2, 'B 1 2 3 . . . .'],
-      [3, 'B 1 2 3 [+ v - v - v]'], [3, 'S . . D . + v -'],
-    ],
-  },
-  cell: {
-    open: [
-      [1, 'B . 2 3 . 1 2 .'], [1, 'B . 2 . 3 . 2 .'],
-      [2, 'B 2 3 1 2 3 1 2'], [2, 'B 1 2 3 . 3 2 1'], [2, '3 2 1 B 3 2 1 B'],
-      [3, 'B 3 2 3 1 3 2 3'], [3, 'B 2 1 3 2 B 2 3'], [3, '3 2 1 B 3 2 1 B'],
-    ],
-    mid: [
-      [1, '3 . 2 1 . 2 3 .'], [2, '3 1 2 3 1 2 - 2'], [2, 'B 1 2 3 + 3 2 1'],
-      [2, '3 2 1 B + 2 1 B'], [3, 'B 3 2 + 1 + 2 3'], [3, '3 2 1 B + v 1 B'],
-    ],
-    end: [
-      [1, 'B . 2 . U . . .'], [2, '3 2 1 B U . . .'], [3, 'B 1 2 3 + v - v'], [3, '3 2 1 B [+ v - v - v]'],
-    ],
-  },
-  chordMelody: {
-    open: [
-      [1, 'S . . . 3 . - .'], [1, 'B . U . . . D .'],
-      [2, 'S . . D . + v .'], [2, 'B . U . D . - v'], [2, 'S . . . + v - .'],
-      [3, 'B x U D . + v -'], [3, 'S . D + v . D .'], [3, 'B 2 U . D v + v'],
-    ],
-    mid: [
-      [1, 'd . . . - . . .'], [2, 'D . . + v . - .'], [2, 'B . U . . + v -'],
-      [3, 'D . + v - v 2 .'], [3, 'B . D . d . + v'],
-    ],
-    end: [
-      [1, 'S . . . . . . .'], [2, 'S . . . r . + v'], [3, 'D . d . [+ v - v - v]'], [3, 'S . . . + ^ + v'],
-    ],
-  },
-  groove: {
-    open: [
-      [1, 'S . . c r . B .'], [2, 'C r x U . x B x'], [2, 'S . x c r . D .'],
-      [3, 'C x x U . D . v'], [3, 'B x C x . D + v'], [3, 'S . x c x B x D'],
-    ],
-    mid: [
-      [1, 'r . U . . . - .'], [2, 'x . U . D . v .'], [2, 'r . c x U . + v'],
-      [3, 'x U . D v + v x'], [3, 'B x c x D . + v'],
-    ],
-    end: [
-      [1, 'r . S . . . . .'], [2, 'x . c . S . . .'], [3, 'r . D . d . D v'], [3, 'B x c . [+ v - v - v]'],
-    ],
-  },
-  spread: {
-    open: [
-      [1, 'B . . . 3 . . .'], [1, 'B . 2 . . . 3 .'], [2, 'B . 3 . 1 . 2 .'],
-      [2, 'B . . 3 . . 2 .'], [3, 'B . 3 . 1 2 . 3'],
-    ],
-    mid: [
-      [1, 'U . . . - . . .'], [1, 'U . . . 3 . - .'], [2, 'F . U . . . - .'],
-      [2, 'd . . . + . v .'], [3, 'B . U . 3 . + v'],
-    ],
-    end: [[1, 'S . . . . . . .'], [2, 'U . . . 2 . 1 .'], [3, 'S . . . . . + v']],
-  },
-  legato: {
-    open: [
-      [1, 'B . 2 . 3 . + .'], [2, 'B 1 2 3 ^ v . .'], [2, 'B 2 3 ^ v . - .'],
-      [3, 'B 1 2 3 [< ^ + ^ + ^]'], [3, 'B 1 2 3 [^ v - v - v]'],
-    ],
-    mid: [
-      [1, '= . . . - . . .'], [2, '+ . . . v . - .'], [3, '+ . . . . v - v'],
-      [3, '[+ v - v - v] = . . .'], [3, 'B 2 3 + v . - v'],
-    ],
-    end: [[1, 'S . . . . . . .'], [2, '= . . D . . + v'], [3, 'B 1 2 3 [< ^ + ^ + v]']],
-  },
-  // Palm-muted climb up the chord that opens into a pull-off melody.
-  drive: {
-    open: [
-      [1, 'Bm . 1m . 3 . - .'], [1, 'Bm . 2m . 3 . . -'],
-      [2, 'Bm 1m 2 3 v . Bm .'], [2, 'Bm 1m 2m ^ v . - v'], [2, 'Bm Bm 1m 2 3 . v .'], [2, 'Bm 1m 2 ^ v . 3 .'],
-      [3, 'Bm 1m 2 ^ v v Bm 3'], [3, 'Bm 1m 2m 3 ^ v - v'], [3, 'Bm 1m 2m 3 [+ v v + v v]'], [3, 'Bm 1m 2 3 v - Bm 1m'],
-    ],
-    mid: [
-      [1, '2m . 3 . - . . .'], [1, 'Bm . 3 . 2m . 3 .'],
-      [2, 'Bm . 3 v Bm . 3 v'], [2, 'Bm 1m 2 ^ v . - .'], [2, 'Lm . 3 v - . 2m .'],
-      [3, '1m 2 3 ^ v - v Bm'], [3, '+ v - Bm 1m 2 3 v'], [3, 'Bm 1m 2 3 Bm 1m 2 3'], [3, 'Bm 3 v Bm 3 v + v'],
-    ],
-    end: [
-      [1, 'L . . L . . L .'], [2, 'L . . L . . + v'], [2, 'S . x x L . L .'],
-      [3, 'L . L . [+ v - v - v]'], [3, 'Bm 1m 2 3 [< ^ + ^ + ^]'], [3, 'L X X L + v - v'],
-    ],
-  },
-  // Syncopated shells and chord stabs with chops in the gaps.
-  stabs: {
-    open: [
-      [1, 'L . . L . . L .'], [1, 'S . . . L . L .'],
-      [2, 'L . . L . X X L'], [2, 'S . . S . . U .'], [2, 'L . X L . X L .'],
-      [3, 'S S . x U U U x'], [3, 'L . X L X . L X'], [3, 'S S S . X X U U'], [3, 'L Lm Lm L Lm Lm L X'],
-    ],
-    mid: [
-      [1, 'L . . . L . . .'], [2, 'L . X X L . + v'], [2, 'U . x U . x D .'],
-      [3, 'x x U U x U + v'], [3, 'L L X L . + v -'], [3, 'U U U . D . + v'],
-    ],
-    end: [
-      [1, 'S . . . . . . .'], [2, 'S . . L . . L .'], [3, 'S . X . [+ v - v - v]'], [3, 'L L . L L . L L'],
-    ],
-  },
-};
+/** One bar as two half-bar patterns. */
+export type Halves = [string, string];
 
 /** Supporting parts for the second guitar. */
-export const PADS: string[][] = [
-  ['S . . . . . . .', '. . . . . . . .'],
-  ['S . . . . . . .', 'r . U . . . . .'],
-  ['r . S . . . . .', '. . . . U . . .'],
-  ['0 1 2 3 . . . .', '. . . . . . . .'],
-  ['r . . . S . . .', '. . . . . . 3 .'],
+export const PADS: string[] = [
+  'S . . . . . . . | . . . . . . . .',
+  'S . . . . . . . | r . U . . . . .',
+  'r . S . . . . . | . . . . U . . .',
+  '0 1 2 3 . . . . | . . . . . . . .',
+  'r . . . S . . . | . . . . . . 3 .',
 ];
 
 export interface Gesture {
@@ -174,35 +69,61 @@ export function parsePattern(text: string): Gesture[] {
   return out;
 }
 
+export function split(bar: string): Halves {
+  const halves = bar.split('|').map((h) => h.trim());
+  if (halves.length !== 2) throw new Error(`Pattern "${bar}" needs two halves`);
+  return [halves[0], halves[1]];
+}
+
+/** How likely each pattern level is at each difficulty, gentle to show-off. */
 const LEVEL_WEIGHTS: Record<number, [number, number, number]> = {
-  1: [1, 0, 0], 2: [1, 1, 0], 3: [0.4, 1.4, 0.4], 4: [0, 1, 1.2], 5: [0, 0.3, 1.5],
+  1: [1, 0, 0], 2: [1, 0.8, 0], 3: [0.1, 1.4, 0.3], 4: [0, 0.7, 1.3], 5: [0, 0.12, 1],
 };
 
-function choose(entries: Entry[], complexity: number, swing: boolean, rng: Rng, not?: string): string {
-  const usable = entries.filter(([, p]) => !(swing && p.includes('[')));
+/** The same idea at half the pace: only what falls on an eighth note survives. */
+function thin(bar: string): string {
+  return split(bar.replace(/\[(\S+) \S+ \S+ (\S+) \S+ \S+\]/g, '$1 . $2 .'))
+    .map((half) => half.split(' ').map((t, i) => (i % 2 ? '.' : t === 't' ? '+' : t)).join(' ')).join(' | ');
+}
+
+/** Swaps the second half for one from another pattern of the same kind. */
+function cross(bar: string, entries: Entry[], complexity: number, rng: Rng): string {
+  return `${split(bar)[0]} | ${split(choose(entries, complexity, rng))[1]}`;
+}
+
+function choose(all: Entry[], complexity: number, rng: Rng, not?: string): string {
+  // Gentle riffs draw on slowed-down versions of the medium ideas too, so they still sound like the song.
+  const entries: Entry[] = complexity <= 2 ? [...all, ...all.filter(([l]) => l === 2).map(([, p]): Entry => [1, thin(p)])] : all;
   const weights = LEVEL_WEIGHTS[complexity];
-  const scored = usable.map(([level, p]) => [p, p === not ? 0 : weights[level - 1]] as const);
+  const scored = entries.map(([level, p]) => [p, p === not ? 0 : weights[level - 1]] as const);
   if (scored.some(([, w]) => w > 0)) return rng.weighted(scored);
-  return rng.pick(usable)[1];
+  const others = entries.filter(([, p]) => p !== not);
+  return rng.pick(others.length ? others : entries)[1];
+}
+
+/** Turns one melody step around, so a returning idea is not always note for note the same. */
+function vary(bar: string, rng: Rng): string {
+  const tokens = bar.split(' ');
+  const spots = tokens.flatMap((t, i) => (i > 0 && ['+', '-', '^', 'v'].includes(t) ? [i] : []));
+  if (!spots.length) return bar;
+  const i = rng.pick(spots);
+  tokens[i] = { '+': '-', '-': '+', '^': 'v', v: '^' }[tokens[i]]!;
+  return tokens.join(' ');
 }
 
 /**
- * Lays out a section as [first half, second half] per bar.
- * The form is a b a c, then a b a' d: say it, answer it, say it again, change the ending.
+ * Lays a section out as phrases of four bars: say it, answer it, say it again, land.
+ * The second phrase says it the same way first, then opens up.
  */
-export function layoutSection(
-  texture: Texture, bars: number, complexity: number, swing: boolean, rng: Rng,
-): [string, string][] {
-  const set = PATTERNS[texture];
-  const pick = (part: keyof PatternSet, not?: string) => choose(set[part], complexity, swing, rng, not);
-  const o1 = pick('open');
-  const o2 = rng.chance(0.6) ? o1 : pick('open', o1);
-  const m1 = pick('mid');
-  const m2 = pick('mid', m1);
-  const a: [string, string] = [o1, m1];
-  const b: [string, string] = [o2, m2];
-  const first: [string, string][] = [a, b, a, [o1, pick('end')]];
-  if (bars <= 4) return first.slice(0, bars);
-  const busier = Math.min(5, complexity + 1);
-  return [...first, a, b, [o1, choose(set.mid, busier, swing, rng, m1)], [o2, choose(set.end, busier, swing, rng)]];
+export function layoutSection(set: PatternSet, bars: number, complexity: number, rng: Rng): Halves[] {
+  const pick = (part: keyof PatternSet, not?: string) => choose(set[part], complexity, rng, not);
+  let call = pick('call');
+  if (rng.chance(0.4)) call = cross(call, set.call, complexity, rng);
+  if (rng.chance(0.5)) call = vary(call, rng);
+  const reply = rng.chance(0.4) ? cross(pick('reply'), set.reply, complexity, rng) : pick('reply');
+  const end = pick('end');
+  const first = [call, reply, call, end];
+  const busier = Math.min(5, complexity + (complexity > 1 ? 1 : 0));
+  const again = [call, rng.chance(0.5) ? reply : pick('reply', reply), rng.chance(0.5) ? vary(call, rng) : pick('call', call), choose(set.end, busier, rng, end)];
+  return [...first, ...again].slice(0, bars).map(split);
 }

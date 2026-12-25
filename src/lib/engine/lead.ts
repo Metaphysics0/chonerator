@@ -1,7 +1,9 @@
 import { type Rng } from './rng';
 import { type Chord, type Key, melodyScale, mod12, relativeMajor } from './theory';
 import { type Bar, BAR, QUARTER, type RiffEvent, STEP } from './types';
-import { MAX_FRET, type Pos, STANDARD_TUNING, pitchOf } from './voicings';
+import { type Tuning } from './tunings';
+import { soundOf } from './realize';
+import { MAX_FRET, type Pos } from './voicings';
 
 /** One bar per string: n = note, = repeat the last note, . = hold, r = rest, [ ] = sextuplet. */
 const CALLS: [number, string][] = [
@@ -40,6 +42,26 @@ const DRIVE_RUNS: [number, string][] = [
   [3, 'n . n n n n n n n n n n [nnnnnn]'],
 ];
 
+/** Fast legato lines that spill down the neck and settle. */
+const RUN_CALLS: [number, string][] = [
+  [1, 'n . . . n . . . n . n . n . . .'],
+  [2, 'r . . . n n n n n . . . n . n .'],
+  [2, 'n . n n n n n n n . . . . . . .'],
+  [3, 'n n n n n n n n n n n n n . . .'],
+  [3, 'r . n n n n n n n n n n [nnnnnn]'],
+];
+const RUN_ENDS: [number, string][] = [
+  [1, 'n . . . n . n . n . . . . . . .'],
+  [2, 'n n n n n n n n n . . . . . . .'],
+  [3, 'n n n n [nnnnnn] n . . . n n n n'],
+];
+export type LeadStyle = 'sing' | 'drive' | 'run';
+const LEADS: Record<LeadStyle, { calls: [number, string][]; ends: [number, string][] }> = {
+  sing: { calls: CALLS, ends: RUNS },
+  drive: { calls: DRIVE_CALLS, ends: DRIVE_RUNS },
+  run: { calls: RUN_CALLS, ends: RUN_ENDS },
+};
+
 export interface Onset {
   at: number;
   dur: number;
@@ -75,13 +97,14 @@ export interface Pitched extends Onset {
  */
 export function writeLead(
   chordAt: (bar: number, tick: number) => Chord,
-  bars: number, key: Key, complexity: number, swing: boolean, rng: Rng, driven = false,
+  bars: number, key: Key, complexity: number, style: LeadStyle, tuning: Tuning, rng: Rng,
 ): Bar[] {
   const level = complexity <= 1 ? 1 : complexity <= 3 ? 2 : 3;
   const usable = (xs: [number, string][]) =>
-    xs.filter(([l, p]) => l <= level && l >= level - 1 && !(swing && p.includes('['))).map(([, p]) => p);
-  const [call, answer] = [rng.pick(usable(driven ? DRIVE_CALLS : CALLS)), rng.pick(usable(driven ? DRIVE_CALLS : CALLS))];
-  const runs = [rng.pick(usable(driven ? DRIVE_RUNS : RUNS)), rng.pick(usable(driven ? DRIVE_RUNS : RUNS))];
+    xs.filter(([l]) => l <= level && l >= level - 1).map(([, p]) => p);
+  const { calls, ends } = LEADS[style];
+  const [call, answer] = [rng.pick(usable(calls)), rng.pick(usable(calls))];
+  const runs = [rng.pick(usable(ends)), rng.pick(usable(ends))];
   const contours = [0, 1].map(() => [0, ...Array.from({ length: 15 }, () => rng.pick([-1, 0, 0, 1, 1, 2, -2]))]);
   const targets = pickTargets(chordAt, bars, key, rng);
   const home = relativeMajor(key);
@@ -123,7 +146,7 @@ export function writeLead(
       k++;
     }
   }
-  return fretLine(line, bars, 9, rng);
+  return fretLine(line, bars, 9, tuning, rng);
 }
 
 function pickTargets(chordAt: (bar: number, tick: number) => Chord, bars: number, key: Key, rng: Rng): number[] {
@@ -155,10 +178,10 @@ export function nearest(pitch: number, allowed: Set<number>, last = -1): number 
 }
 
 /** Finds the easiest fingering for a single-note line, then adds hammer-ons, slides and vibrato. */
-export function fretLine(line: Pitched[], barCount: number, center: number, rng: Rng): Bar[] {
+export function fretLine(line: Pitched[], barCount: number, center: number, tuning: Tuning, rng: Rng): Bar[] {
   const bars: Bar[] = Array.from({ length: barCount }, () => []);
   const played = line.filter((n) => !n.rest);
-  const path = easiestPath(played, center);
+  const path = easiestPath(played, center, tuning);
   let i = 0;
   for (let n = 0; n < line.length; n++) {
     const o = line[n];
@@ -183,11 +206,12 @@ export function fretLine(line: Pitched[], barCount: number, center: number, rng:
   return bars;
 }
 
-function easiestPath(notes: Pitched[], center: number): Pos[] {
+function easiestPath(notes: Pitched[], center: number, tuning: Tuning): Pos[] {
   if (!notes.length) return [];
   const places = (pitch: number): Pos[] => {
-    const all = [1, 2, 3, 4, 5].map((string) => ({ string, fret: pitch - STANDARD_TUNING[string] }));
-    return all.filter((p) => p.fret >= 1 && p.fret <= MAX_FRET);
+    const all = [1, 2, 3, 4, 5, 6].map((string) => ({ string, fret: pitch - tuning[string] })).filter((p) => p.fret >= 1 && p.fret <= MAX_FRET);
+    const upper = all.filter((p) => p.string < 6);
+    return upper.length ? upper : all;
   };
   const place = (p: Pos) => Math.abs(p.fret - center) * 0.12 + Math.max(0, p.fret - 17) * 0.5;
   let layer = places(notes[0].pitch).map((p) => ({ cost: place(p), path: [p] }));
@@ -211,18 +235,18 @@ function easiestPath(notes: Pitched[], center: number): Pos[] {
   return layer.reduce((a, b) => (b.cost < a.cost ? b : a)).path;
 }
 
-const HIGHEST_HARMONY = STANDARD_TUNING[1] + 20;
+const HIGHEST_HARMONY = 84;
 
 /**
  * Second guitar shadowing the first guitar's melody a third (or more) higher,
  * holding `pad` everywhere the melody isn't moving.
  */
-export function harmonize(source: Bar[], pad: Bar[], chordAt: (bar: number, tick: number) => Chord, key: Key, rng: Rng): Bar[] {
+export function harmonize(source: Bar[], pad: Bar[], chordAt: (bar: number, tick: number) => Chord, key: Key, tuning: Tuning, rng: Rng): Bar[] {
   const line: Pitched[] = [];
   source.forEach((bar, b) =>
     bar.forEach((e) => {
       if (e.role !== 'melody' || !e.notes.length) return;
-      const top = Math.max(...e.notes.map((n) => pitchOf(n)));
+      const top = Math.max(...e.notes.map((n) => soundOf(n, tuning)));
       const { all, strong } = melodyScale(chordAt(b, e.at), key);
       const allowed = e.dur >= STEP * 2 ? strong : all;
       let pitch = top + 3;
@@ -233,7 +257,7 @@ export function harmonize(source: Bar[], pad: Bar[], chordAt: (bar: number, tick
       }
       line.push({ at: e.at, dur: e.dur, bar: b, pitch });
     }));
-  const sung = fretLine(line, source.length, 10, rng);
+  const sung = fretLine(line, source.length, 10, tuning, rng);
   return source.map((_, b) => {
     const moving = sung[b];
     const covered = (at: number) => moving.some((m) => at >= m.at && at < m.at + m.dur);

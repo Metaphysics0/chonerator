@@ -1,26 +1,20 @@
-const KEY = 'view';
+const KEY = 'chords';
 
-/** What's on screen. Remembered between visits. */
-export const prefs = $state({ styles: false, options: true, chords: true, tab: true });
+/** Whether the chord chart is on screen. Remembered between visits. */
+export const prefs = $state({ chords: false });
 
 export function loadPrefs() {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    for (const name of Object.keys(prefs) as (keyof typeof prefs)[]) {
-      const value = (saved as Partial<typeof prefs> | null)?.[name];
-      if (typeof value === 'boolean') prefs[name] = value;
-    }
+    prefs.chords = localStorage.getItem(KEY) === 'shown';
   } catch {
-    // Storage can be blocked or hold something unreadable; the defaults are fine.
+    // Storage can be blocked; the default is fine.
   }
 }
 
-export function toggle(name: keyof typeof prefs) {
-  prefs[name] = !prefs[name];
-  // Something always stays on screen: hiding the last of the two brings back the other.
-  if (!prefs.chords && !prefs.tab) prefs[name === 'tab' ? 'chords' : 'tab'] = true;
+export function toggleChords() {
+  prefs.chords = !prefs.chords;
   try {
-    localStorage.setItem(KEY, JSON.stringify(prefs));
+    localStorage.setItem(KEY, prefs.chords ? 'shown' : 'hidden');
   } catch {
     // Not remembered this time.
   }

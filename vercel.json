@@ -2,16 +2,19 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "bun install --frozen-lockfile",
-  "buildCommand": "BASE_PATH=/noodlerator bun run build",
+  "buildCommand": "BASE_PATH=/chonerator bun run build",
   "outputDirectory": "build",
-  "redirects": [{ "source": "/", "destination": "/noodlerator", "permanent": false }],
+  "redirects": [
+    { "source": "/", "destination": "/chonerator", "permanent": false },
+    { "source": "/noodlerator", "destination": "/chonerator", "permanent": false }
+  ],
   "headers": [
     {
-      "source": "/noodlerator/_app/immutable/(.*)",
+      "source": "/chonerator/_app/immutable/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     },
     {
-      "source": "/noodlerator/(font|soundfont)/(.*)",
+      "source": "/chonerator/(font|soundfont)/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
     }
   ]

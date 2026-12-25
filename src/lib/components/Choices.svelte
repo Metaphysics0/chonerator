@@ -50,7 +50,7 @@
   .group + .group { margin-top: 0.5rem; }
   .name { text-transform: capitalize; grid-column: 1 / -1; padding: 0.35rem 0.65rem 0.15rem; font-size: 0.875rem; color: var(--soft); }
   button { min-height: 2.5rem; min-width: 3rem; padding: 0 0.65rem; background: none; border: 0; border-radius: 6px; text-align: left; }
-  button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
-  button[aria-selected='true'] { background: var(--tint); color: var(--on-tint); font-weight: 600; }
-  button:focus-visible { outline-offset: -2px; outline-color: var(--text); }
+  button:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+  button[aria-selected='true'] { background: var(--ink); color: var(--paper); font-weight: 600; }
+  button:focus-visible { outline-offset: -2px; }
 </style>

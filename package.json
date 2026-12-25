@@ -1,8 +1,8 @@
 {
-  "name": "noodlerator",
+  "name": "chonerator",
   "version": "0.0.1",
   "license": "MIT",
-  "repository": "github:Metaphysics0/noodlerator",
+  "repository": "github:Metaphysics0/chonerator",
   "private": true,
   "type": "module",
   "scripts": {

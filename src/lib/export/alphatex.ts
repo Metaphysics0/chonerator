@@ -1,4 +1,6 @@
 import { type Bar, BAR, HALF, QUARTER, type Riff, type RiffEvent, type RiffNote, STEP } from '../engine/types';
+import { TUNINGS } from '../engine/tunings';
+import { vibeOf } from '../engine/vibes';
 
 interface Piece {
   dur: number;
@@ -55,6 +57,8 @@ function noteTex(n: RiffNote, tied: boolean, last: boolean, event: RiffEvent): s
   if (n.ring) fx.push('lr');
   if (n.muted) fx.push('pm');
   if (n.vibrato) fx.push('v');
+  if (n.harmonic) fx.push('nh');
+  if (n.tap && !tied) fx.push('tt');
   if (event.staccato) fx.push('st');
   if (last && n.to === 'hammer') fx.push('h');
   if (last && n.to === 'slide') fx.push('sl');
@@ -93,23 +97,23 @@ const quote = (s: string) => `"${s.replace(/["\\]/g, '')}"`;
 export function toAlphaTex(riff: Riff): string {
   const { params, key } = riff;
   const ks = key.name.replace(' ', '');
+  const { song, artist } = vibeOf(params.vibe);
   const lines = [
     `\\title ${quote(riff.title)}`,
-    `\\subtitle ${quote(`${key.name} · ${params.mood} ${params.style} · seed ${params.seed}`)}`,
+    `\\subtitle ${quote(`In the style of ${song} by ${artist}`)}`,
     `\\tempo ${params.tempo}`,
   ];
   riff.guitars.forEach((g, i) => {
     lines.push(
       `\\track ${quote(g.name)} ${quote(`Gtr ${i + 1}`)}`,
       '\\staff {score tabs}',
-      '\\tuning (E4 B3 G3 D3 A2 E2)',
+      `\\tuning (${TUNINGS[riff.tuning].tex})`,
       `\\instrument ${riff.program}`,
     );
     g.bars.forEach((bar, b) => {
       const meta: string[] = [];
       if (b === 0) meta.push('\\ts (4 4)', `\\ks ${ks}`);
-      if (b === 0 && riff.swing) meta.push('\\tf triplet16th');
-      const section = b === riff.endingBar ? 'End' : riff.sections.find((s) => s.bar === b)?.name;
+      const section = b === riff.endingBar ? 'End' : riff.sections.length > 1 ? riff.sections.find((s) => s.bar === b)?.name : undefined;
       if (section) meta.push(`\\section ${quote(section)}`);
       const names = new Map(i === 0 ? riff.chords.filter((c) => c.bar === b).map((c) => [c.half * HALF, c.chord.name]) : []);
       lines.push(`${meta.join(' ')} ${barTex(bar, names, i === 0 ? 'mf' : 'mp')} |`.trim());

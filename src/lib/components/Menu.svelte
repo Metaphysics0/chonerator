@@ -10,12 +10,11 @@
     icon?: IconName;
     /** Looks like text in a line rather than a button. */
     quiet?: boolean;
-    marked?: boolean;
     up?: boolean;
     disabled?: boolean;
     children: Snippet<[close: (refocus?: boolean) => void]>;
   }
-  let { label, name, icon, quiet = false, marked = false, up = false, disabled = false, children }: Props = $props();
+  let { label, name, icon, quiet = false, up = false, disabled = false, children }: Props = $props();
 
   const id = $props.id();
   let open = $state(false);
@@ -52,7 +51,7 @@
   }}
 >
   <button
-    type="button" class={quiet ? ['quiet', { marked }] : 'button'} bind:this={trigger} {disabled}
+    type="button" class={quiet ? 'quiet' : 'button'} bind:this={trigger} {disabled}
     aria-label={name ? `${name}: ${label}` : icon ? label : undefined} aria-expanded={open} aria-controls={open ? id : undefined}
     onclick={() => (open = !open)}
   >
@@ -65,17 +64,16 @@
 
 <style>
   .menu { position: relative; }
-  .chevron { display: grid; color: var(--soft); margin-right: -0.25rem; }
+  .chevron { display: grid; margin-right: -0.25rem; }
   .chevron.up { transform: rotate(180deg); }
   .icon { display: none; }
-  button.quiet { display: flex; align-items: center; gap: 0.2rem; min-height: 2.75rem; padding: 0; white-space: nowrap; background: none; border: 0; border-radius: 4px; color: var(--soft); }
-  button.quiet:is(:hover, [aria-expanded='true']) { color: var(--text); }
-  button.quiet.marked { color: var(--tint); }
+  button.quiet { display: flex; align-items: center; gap: 0.2rem; min-height: 2.75rem; padding: 0; white-space: nowrap; background: none; border: 0; border-radius: 4px; font-weight: 600; }
+  button.quiet:is(:hover, [aria-expanded='true']) { text-decoration: underline; text-underline-offset: 0.2em; }
 
   /* Above alphaTab's cursors, which sit at 1000. */
   .panel {
     position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 1200; width: max-content; min-width: 13rem; max-width: calc(100vw - 1rem); padding: 0.4rem;
-    background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 12px 28px rgb(10 8 18 / 0.5);
+    background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--radius);
   }
   .panel.quiet { top: 100%; min-width: 11rem; }
   .panel.up { top: auto; bottom: calc(100% + 0.4rem); }
@@ -84,18 +82,18 @@
     display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; width: 100%; min-height: 2.6rem; padding: 0 0.65rem;
     background: none; border: 0; border-radius: 6px; text-align: left; cursor: pointer;
   }
-  .panel :global(:is(label, .item):hover) { background: color-mix(in srgb, var(--text) 8%, transparent); }
+  .panel :global(:is(label, .item):hover) { background: color-mix(in srgb, var(--ink) 9%, transparent); }
   .panel :global(label:has(:disabled)) { color: var(--soft); cursor: not-allowed; opacity: 0.6; }
-  .panel :global(hr) { margin: 0.4rem 0.65rem; border: 0; border-top: 1px solid var(--line); }
+  .panel :global(hr) { margin: 0.4rem 0.65rem; border: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
 
   /* On/off switches */
   .panel :global(input[type='checkbox']) {
     appearance: none; flex: none; width: 2.25rem; height: 1.3rem; margin: 0; padding: 0.15rem; cursor: inherit;
-    background: var(--line); border-radius: 1rem; transition: background-color 0.15s;
+    background: color-mix(in srgb, var(--ink) 35%, var(--paper)); border-radius: 1rem; transition: background-color 0.15s;
   }
-  .panel :global(input[type='checkbox']::before) { content: ''; display: block; height: 100%; aspect-ratio: 1; background: var(--text); border-radius: 50%; transition: translate 0.15s; }
-  .panel :global(input[type='checkbox']:checked) { background: var(--tint); }
-  .panel :global(input[type='checkbox']:checked::before) { translate: 0.95rem; background: var(--on-tint); }
+  .panel :global(input[type='checkbox']::before) { content: ''; display: block; height: 100%; aspect-ratio: 1; background: var(--paper); border-radius: 50%; transition: translate 0.15s; }
+  .panel :global(input[type='checkbox']:checked) { background: var(--ink); }
+  .panel :global(input[type='checkbox']:checked::before) { translate: 0.95rem; }
 
   @media (max-width: 600px) {
     .icon { display: grid; }

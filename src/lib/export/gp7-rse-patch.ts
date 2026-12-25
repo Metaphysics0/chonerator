@@ -25,8 +25,8 @@ const PRESETS: Record<string, RsePreset> = rsePresets;
  * "Midi/{program}". Guitar Pro then plays the file with General MIDI sounds.
  *
  * This patches each track to Guitar Pro's RSE engine using the sound Guitar Pro
- * itself assigns to that MIDI program. rse-presets.json holds the two this app
- * uses: 27 (clean guitar) and 29 (overdriven). For every "Midi/{program}" sound it:
+ * itself assigns to that MIDI program. rse-presets.json holds the three this app
+ * uses: 24 (nylon), 27 (clean) and 29 (overdriven). For every "Midi/{program}" sound it:
  *   - replaces the path with the preset's RSE sound path,
  *   - adds the preset's <RSE> block (soundbank patch, pickups, effect chain),
  *   - rewrites the track's Sound automations, which reference the sound by
@@ -34,7 +34,7 @@ const PRESETS: Record<string, RsePreset> = rsePresets;
  * and switches the track's AudioEngineState to RSE.
  *
  * A track is left untouched (still MIDI) if any of its sounds has no preset, so a
- * track never mixes engines. A new style with another program needs a preset here.
+ * track never mixes engines. A new song with another program needs a preset here.
  */
 export function patchRseSoundsInGpif(gpif: string): string {
   return gpif.replace(TRACK_PATTERN, patchTrack);

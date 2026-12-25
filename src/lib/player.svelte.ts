@@ -2,13 +2,16 @@ import type { AlphaTabApi, rendering } from '@coderline/alphatab';
 import { base } from '$app/paths';
 import type { Riff } from './engine';
 import { BAR } from './engine/types';
-import { prefs } from './prefs.svelte';
 import { addReverb } from './reverb';
 
 type BeatBounds = rendering.BeatBounds;
 
 /** Height of the player bar that covers the bottom of the page. */
 const PLAYER_BAR = 80;
+
+/** The tab is drawn onto white paper. Same colours as in app.css. */
+const INK = '#16243f';
+const SOFT = '#55617a';
 
 type Shown = 'both' | 'first' | 'second';
 
@@ -55,12 +58,12 @@ export class Player {
     }
     const colour = (hex: string) => lib.model.Color.fromJson(hex)!;
     const r = settings.display.resources;
-    r.mainGlyphColor = colour('#f3eef7');
-    r.secondaryGlyphColor = colour('#b7aec9');
-    r.staffLineColor = colour('#5b5374');
-    r.barSeparatorColor = colour('#7d7497');
-    r.barNumberColor = colour('#b7aec9');
-    r.scoreInfoColor = colour('#f3eef7');
+    r.mainGlyphColor = colour(INK);
+    r.secondaryGlyphColor = colour(SOFT);
+    r.staffLineColor = colour('#a9b3c4');
+    r.barSeparatorColor = colour('#7f8aa0');
+    r.barNumberColor = colour(SOFT);
+    r.scoreInfoColor = colour(INK);
     settings.player.playerMode = lib.PlayerMode.EnabledSynthesizer;
     settings.player.soundFont = `${base}/soundfont/sonivox.sf3`;
 
@@ -157,7 +160,7 @@ export class Player {
 
   /** Keeps the line being played on screen. Scrolls once per line, so it never fights someone looking around. */
   #follow(beat: BeatBounds) {
-    if (!this.playing || !prefs.tab || !this.#element) return;
+    if (!this.playing || !this.#element) return;
     const line = beat.barBounds.masterBarBounds.realBounds;
     if (line.y === this.#line) return;
     this.#line = line.y;

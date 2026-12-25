@@ -10,7 +10,10 @@ export interface ChordSpan {
   halves: number;
 }
 
-type Step = [semitonesAboveRelativeMajor: number, Quality];
+/** Chord as semitones above the relative major, its quality, and half bars (two if left out). */
+export type Step = [root: number, quality: Quality, halves?: number];
+/** Four bars of chords. */
+export type Loop = Step[];
 interface Template {
   moods: Mood[];
   mode: 'major' | 'minor' | 'either';
@@ -43,20 +46,25 @@ const TEMPLATES: Template[] = [
   { moods: ['restless'], mode: 'major', steps: [[5, 'maj9'], [9, 'm9'], [4, 'm11'], [7, '9sus']] },
 ];
 
-export function progression(bars: number, key: Key, mood: Mood, colour: number, rng: Rng): ChordSpan[] {
+export function progression(bars: number, key: Key, loops: Loop[], mood: Mood | null, colour: number, rng: Rng): ChordSpan[] {
   const home = relativeMajor(key);
   const fits = (t: Template) => t.mode === 'either' || t.mode === key.mode;
-  const pool = TEMPLATES.filter((t) => t.moods.includes(mood) && fits(t));
-  const template = rng.pick(pool.length ? pool : TEMPLATES.filter(fits));
-  const loop = template.steps.map(([d, q]) => makeChord(home + d, q, key));
+  const pool = TEMPLATES.filter((t) => mood !== null && t.moods.includes(mood) && fits(t));
+  // Left alone, a song moves the way it usually does; a mood swaps in chords with that feeling.
+  const steps: Loop = mood ? rng.pick(pool.length ? pool : TEMPLATES.filter(fits)).steps : rng.pick(loops);
+  const loop = steps.map(([d, q, halves = 2]) => ({ chord: makeChord(home + d, q, key), halves }));
 
   const out: ChordSpan[] = [];
+  if (loop.length !== 4) {
+    for (let bar = 0; bar < bars; bar += 4) out.push(...loop);
+    return out;
+  }
   for (let bar = 0; bar < bars; bar++) {
-    const chord = loop[bar % 4];
-    const next = loop[(bar + 1) % 4];
+    const { chord } = loop[bar % 4];
+    const next = loop[(bar + 1) % 4].chord;
     // Passing chords belong at phrase ends, so the loop itself stays recognisable.
     const phraseEnd = bar % 4 === 3;
-    const p = phraseEnd ? 0.25 + colour * 0.5 : bar % 4 === 1 && bar >= 4 ? colour * 0.35 : 0;
+    const p = phraseEnd && colour > 0 ? 0.1 + colour * 0.4 : 0;
     const passing = rng.chance(p) ? approach(chord, next, key, rng) : null;
     if (passing) out.push({ chord, halves: 1 }, { chord: passing, halves: 1 });
     else out.push({ chord, halves: 2 });
